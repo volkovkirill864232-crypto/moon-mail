@@ -1,0 +1,3354 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
+  <meta name="theme-color" content="#0b1026">
+  <title>Лунная почта 3.1 — Космическая головоломка</title>
+  <style>
+    :root {
+      --bg-deep: #0b1026;
+      --bg-mid: #17163b;
+      --bg-accent-1: #271e5c;
+      --bg-accent-2: #371c57;
+      --panel-bg: rgba(24, 23, 60, 0.78);
+      --panel-bg-strong: rgba(28, 26, 68, 0.92);
+      --panel-border: rgba(186, 174, 255, 0.24);
+      --text-main: #f4f2ff;
+      --text-muted: #b6b2dc;
+      --accent-pink: #ff8ec7;
+      --accent-cyan: #7be3ff;
+      --accent-violet: #b694ff;
+      --accent-mint: #7ef7d4;
+      --accent-gold: #ffd970;
+      --tube-w: 76px;
+      --tube-h: 252px;
+      --parcel-h: 51px;
+      --parcel-gap: 6px;
+      --board-row-gap: 20px;
+      --board-col-gap: 16px;
+      --shadow-soft: 0 12px 32px rgba(5, 6, 22, 0.45);
+    }
+
+    body.bg-nebula {
+      --bg-deep: #140b2e;
+      --bg-mid: #281452;
+      --bg-accent-1: #531d7a;
+      --bg-accent-2: #24347a;
+    }
+    body.bg-aurora {
+      --bg-deep: #071926;
+      --bg-mid: #0d2b3e;
+      --bg-accent-1: #114c5a;
+      --bg-accent-2: #282461;
+    }
+    body.bg-sunset {
+      --bg-deep: #1a0f2e;
+      --bg-mid: #321647;
+      --bg-accent-1: #6b245c;
+      --bg-accent-2: #2e205e;
+    }
+
+    * {
+      box-sizing: border-box;
+      -webkit-tap-highlight-color: transparent;
+      user-select: none;
+      -webkit-user-select: none;
+    }
+
+    html, body {
+      margin: 0;
+      padding: 0;
+      width: 100%;
+      max-width: 100%;
+      min-height: 100%;
+      overflow-x: hidden;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+      color: var(--text-main);
+      background: radial-gradient(circle at 20% 15%, var(--bg-accent-1) 0%, transparent 48%),
+                  radial-gradient(circle at 85% 78%, var(--bg-accent-2) 0%, transparent 48%),
+                  linear-gradient(160deg, var(--bg-deep) 0%, var(--bg-mid) 55%, #100d28 100%);
+      background-attachment: fixed;
+      transition: background 0.5s ease;
+      overscroll-behavior-y: contain;
+    }
+
+    button { touch-action: manipulation; }
+
+    .coin-icon {
+      display: inline-block;
+      vertical-align: -0.18em;
+      flex-shrink: 0;
+      filter: drop-shadow(0 1px 2px rgba(0,0,0,0.4));
+    }
+
+    .space-bg { position: fixed; inset: 0; pointer-events: none; overflow: hidden; z-index: 0; }
+    .star {
+      position: absolute; border-radius: 50%; background: #fff; opacity: 0.4;
+      animation: twinkle var(--dur, 4s) ease-in-out infinite;
+      animation-delay: var(--delay, 0s);
+    }
+    @keyframes twinkle {
+      0%, 100% { opacity: 0.22; transform: scale(0.85); }
+      50% { opacity: 0.95; transform: scale(1.25); }
+    }
+    .nebula-orb { position: absolute; border-radius: 50%; filter: blur(75px); opacity: 0.24; }
+    .nebula-1 { width: 360px; height: 360px; background: #9f7aea; top: -90px; right: -80px; }
+    .nebula-2 { width: 320px; height: 320px; background: #4fd1c5; bottom: -90px; left: -80px; }
+
+    .fx-layer { position: absolute; inset: 0; pointer-events: none; overflow: hidden; }
+    .fx-meteor {
+      position: absolute; width: 90px; height: 2px;
+      background: linear-gradient(90deg, rgba(255,255,255,0), rgba(123,227,255,0.9), #fff);
+      border-radius: 999px; transform: rotate(-28deg); opacity: 0;
+      animation: meteorFly var(--mdur, 6s) linear infinite;
+      animation-delay: var(--mdelay, 0s);
+    }
+    @keyframes meteorFly {
+      0% { transform: translate(120px, -80px) rotate(-28deg); opacity: 0; }
+      8% { opacity: 0.85; }
+      22% { transform: translate(-420px, 230px) rotate(-28deg); opacity: 0; }
+      100% { opacity: 0; }
+    }
+    .fx-dust {
+      position: absolute; border-radius: 50%;
+      background: radial-gradient(circle, rgba(255, 224, 150, 0.85), transparent);
+      animation: floatDust var(--ddur, 9s) ease-in-out infinite;
+    }
+    @keyframes floatDust {
+      0%, 100% { transform: translateY(0) translateX(0); opacity: 0.25; }
+      50% { transform: translateY(-28px) translateX(16px); opacity: 0.75; }
+    }
+    .fx-aurora-ribbon {
+      position: absolute; top: -15%; left: -20%; width: 140%; height: 45%;
+      background: linear-gradient(90deg, transparent, rgba(126,247,212,0.14), rgba(182,148,255,0.16), transparent);
+      filter: blur(45px); transform: rotate(-6deg);
+      animation: auroraWave 10s ease-in-out infinite alternate;
+    }
+    @keyframes auroraWave {
+      from { transform: rotate(-6deg) translateY(0); }
+      to { transform: rotate(-2deg) translateY(24px); }
+    }
+
+    .app {
+      position: relative;
+      z-index: 1;
+      min-height: 100dvh;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      padding: max(12px, env(safe-area-inset-top)) max(14px, env(safe-area-inset-right)) max(22px, env(safe-area-inset-bottom)) max(14px, env(safe-area-inset-left));
+      width: 100%;
+    }
+
+    .global-topbar {
+      width: 100%; max-width: 920px;
+      display: flex; align-items: center; justify-content: space-between; gap: 10px;
+      padding: 10px 14px; margin-bottom: 12px;
+      background: var(--panel-bg); border: 1px solid var(--panel-border);
+      border-radius: 20px; backdrop-filter: blur(12px); box-shadow: var(--shadow-soft);
+    }
+    .global-topbar.hidden { display: none; }
+    .topbar-left { display: flex; align-items: center; gap: 10px; min-width: 0; }
+    .topbar-title { font-weight: 800; font-size: 16px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .topbar-right { display: flex; align-items: center; gap: 7px; flex-shrink: 0; }
+
+    .coin-pill {
+      display: inline-flex; align-items: center; gap: 6px;
+      background: rgba(255, 217, 112, 0.14); border: 1px solid rgba(255, 217, 112, 0.35);
+      color: var(--accent-gold); font-weight: 800; font-size: 14px;
+      padding: 6px 12px; border-radius: 999px; transition: transform 0.2s ease;
+    }
+    .coin-pill.bump { transform: scale(1.14); }
+
+    .screen {
+      width: 100%; max-width: 920px; display: none; flex-direction: column; align-items: center;
+      animation: fadeUp 0.3s ease; min-width: 0;
+    }
+    .screen.active { display: flex; }
+    @keyframes fadeUp { from { opacity: 0; transform: translateY(10px); } to { opacity: 1; transform: translateY(0); } }
+
+    .btn {
+      border: 1px solid rgba(255, 255, 255, 0.16);
+      background: rgba(255, 255, 255, 0.08);
+      color: var(--text-main);
+      font-family: inherit; font-size: 14px; font-weight: 600;
+      padding: 10px 16px; border-radius: 15px; cursor: pointer;
+      display: inline-flex; align-items: center; justify-content: center; gap: 7px;
+      transition: transform 0.14s ease, background 0.2s ease, border-color 0.2s ease, box-shadow 0.2s ease, opacity 0.2s ease;
+      backdrop-filter: blur(8px);
+    }
+    @media (hover: hover) and (pointer: fine) {
+      .btn:hover:not(:disabled) { background: rgba(255, 255, 255, 0.15); transform: translateY(-1px); }
+      .btn-primary:hover:not(:disabled) {
+        background: linear-gradient(135deg, #987dff 0%, #ff8eca 100%);
+        box-shadow: 0 10px 28px rgba(176, 108, 255, 0.55);
+      }
+      .nav-tile:hover { transform: translateY(-2px); background: rgba(182, 148, 255, 0.16); border-color: var(--accent-violet); }
+      .level-tile:hover:not(:disabled) { transform: translateY(-2px); background: rgba(182, 148, 255, 0.16); border-color: var(--accent-violet); }
+    }
+    .btn:active:not(:disabled) { transform: scale(0.95); opacity: 0.9; }
+    .btn:disabled { opacity: 0.44; cursor: not-allowed; }
+
+    .btn-primary {
+      background: linear-gradient(135deg, #8b6cff 0%, #ff7ec3 100%);
+      border: none; color: #fff; box-shadow: 0 8px 24px rgba(176, 108, 255, 0.4);
+      padding: 13px 26px; font-size: 16px; border-radius: 18px;
+    }
+    .btn-mint { background: linear-gradient(135deg, #37cfa4 0%, #58b8ff 100%); border: none; color: #0b1426; font-weight: 800; }
+    .btn-gold { background: linear-gradient(135deg, #ffe27a 0%, #ffae42 100%); border: none; color: #211535; font-weight: 800; }
+    .btn-icon { padding: 8px 10px; min-width: 40px; min-height: 40px; position: relative; }
+
+    .audio-btn { font-size: 15px; line-height: 1; }
+    .audio-btn.is-off { opacity: 0.52; background: rgba(255, 255, 255, 0.04); }
+    .audio-btn.is-on { border-color: rgba(126, 247, 212, 0.35); background: rgba(126, 247, 212, 0.1); }
+    .audio-btn.is-off::after {
+      content: "";
+      position: absolute;
+      width: 20px; height: 2px;
+      background: #ff8ec7;
+      border-radius: 2px;
+      transform: rotate(-38deg);
+      pointer-events: none;
+    }
+
+    .glass-card {
+      width: 100%; min-width: 0; background: var(--panel-bg);
+      border: 1px solid var(--panel-border); border-radius: 26px;
+      padding: 20px; box-shadow: var(--shadow-soft); backdrop-filter: blur(14px);
+    }
+
+    /* Hub */
+    .hub-hero { display: flex; flex-direction: column; align-items: center; text-align: center; gap: 12px; margin-bottom: 16px; }
+    .brand-badge {
+      display: inline-flex; align-items: center; gap: 6px; font-size: 11px; font-weight: 700;
+      letter-spacing: 0.08em; text-transform: uppercase; color: var(--accent-cyan);
+      background: rgba(123, 227, 255, 0.12); border: 1px solid rgba(123, 227, 255, 0.25);
+      padding: 5px 12px; border-radius: 999px;
+    }
+    .game-title {
+      margin: 0; font-size: clamp(28px, 6vw, 40px); font-weight: 800;
+      background: linear-gradient(120deg, #fff 15%, #b694ff 55%, #ff8ec7 95%);
+      -webkit-background-clip: text; -webkit-text-fill-color: transparent; line-height: 1.15;
+    }
+    .game-subtitle { margin: 0; color: var(--text-muted); font-size: 14px; line-height: 1.45; max-width: 500px; }
+    .mascot-wrap { width: 104px; height: 104px; animation: floatBot 3.6s ease-in-out infinite; }
+    @keyframes floatBot { 0%, 100% { transform: translateY(0px); } 50% { transform: translateY(-7px); } }
+
+    .hub-progress-bar {
+      width: 100%; max-width: 440px; background: rgba(255,255,255,0.06);
+      border-radius: 14px; padding: 10px 14px; border: 1px solid rgba(255,255,255,0.1);
+      display: flex; flex-direction: column; gap: 6px;
+    }
+    .progress-row { display: flex; justify-content: space-between; font-size: 12px; font-weight: 700; color: var(--text-muted); }
+    .progress-track { width: 100%; height: 8px; background: rgba(255,255,255,0.1); border-radius: 999px; overflow: hidden; }
+    .progress-fill { height: 100%; background: linear-gradient(90deg, var(--accent-cyan), var(--accent-pink)); border-radius: 999px; transition: width 0.4s ease; }
+
+    .hub-nav-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px; width: 100%; }
+    .nav-tile {
+      background: rgba(255, 255, 255, 0.06); border: 1px solid rgba(255, 255, 255, 0.14);
+      border-radius: 20px; padding: 16px 12px; color: var(--text-main); cursor: pointer;
+      display: flex; flex-direction: column; align-items: center; text-align: center; gap: 6px;
+      font-family: inherit; transition: transform 0.16s ease, background 0.2s ease, border-color 0.2s ease;
+    }
+    .nav-tile:active { transform: scale(0.96); background: rgba(182, 148, 255, 0.18); }
+    .nav-tile-icon { font-size: 28px; line-height: 1; }
+    .nav-tile-title { font-size: 14px; font-weight: 700; }
+    .nav-tile-sub { font-size: 11px; color: var(--text-muted); }
+
+    /* Campaign */
+    .chapter-tabs {
+      display: flex; gap: 8px; overflow-x: auto; width: 100%; padding-bottom: 6px; margin-bottom: 12px;
+      scrollbar-width: thin; -webkit-overflow-scrolling: touch; scroll-snap-type: x proximity;
+    }
+    .chapter-tab {
+      flex: 0 0 auto; scroll-snap-align: start;
+      background: rgba(255, 255, 255, 0.06); border: 1px solid rgba(255, 255, 255, 0.14);
+      color: var(--text-muted); border-radius: 14px; padding: 9px 14px;
+      font-family: inherit; font-size: 13px; font-weight: 700; cursor: pointer;
+      display: inline-flex; align-items: center; gap: 6px; transition: all 0.2s ease; white-space: nowrap;
+    }
+    .chapter-tab:active { transform: scale(0.96); }
+    .chapter-tab.active {
+      background: linear-gradient(135deg, rgba(139,108,255,0.35), rgba(255,126,195,0.28));
+      border-color: var(--accent-pink); color: #fff;
+    }
+    .chapter-banner {
+      width: 100%; border-radius: 20px; padding: 16px 18px; margin-bottom: 14px;
+      border: 1px solid rgba(255, 255, 255, 0.16);
+      display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap;
+    }
+    .chapter-banner h3 { margin: 0 0 4px; font-size: 18px; }
+    .chapter-banner p { margin: 0; font-size: 13px; color: var(--text-muted); }
+
+    .levels-grid { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 10px; width: 100%; }
+    .level-tile {
+      position: relative; background: rgba(255, 255, 255, 0.06);
+      border: 1px solid rgba(255, 255, 255, 0.14); border-radius: 16px;
+      padding: 11px 8px; color: var(--text-main); cursor: pointer;
+      display: flex; flex-direction: column; align-items: center; gap: 3px;
+      transition: transform 0.15s ease, border-color 0.2s ease, background 0.2s ease;
+      font-family: inherit; text-align: center; min-width: 0;
+    }
+    .level-tile:active:not(:disabled) { transform: scale(0.95); }
+    .level-tile.current { border-color: var(--accent-pink); background: rgba(255, 142, 199, 0.15); box-shadow: 0 0 16px rgba(255, 142, 199, 0.2); }
+    .level-tile.completed { border-color: rgba(126, 247, 212, 0.45); background: rgba(126, 247, 212, 0.08); }
+    .level-tile:disabled { opacity: 0.4; cursor: not-allowed; }
+    .level-num { font-size: 17px; font-weight: 800; }
+    .level-subname { font-size: 11px; color: var(--text-muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 100%; }
+    .level-stars { font-size: 12px; letter-spacing: 1px; color: var(--accent-gold); min-height: 16px; }
+    .level-best { font-size: 11px; color: var(--accent-cyan); }
+
+    /* Space Station */
+    .station-overview-strip {
+      display: flex; align-items: center; justify-content: space-between; gap: 10px; flex-wrap: wrap;
+      margin-bottom: 12px; padding: 10px 14px;
+      background: rgba(255,255,255,0.05); border: 1px solid rgba(255,255,255,0.12); border-radius: 16px;
+    }
+    .station-room-header {
+      width: 100%; border-radius: 22px;
+      background: radial-gradient(circle at 50% 30%, rgba(92, 76, 173, 0.35), rgba(14, 15, 42, 0.9));
+      border: 1px solid rgba(255, 255, 255, 0.16);
+      padding: 14px; margin-bottom: 16px;
+      display: grid; grid-template-columns: 1.2fr 1fr; gap: 14px; align-items: center;
+    }
+    .room-diorama-box {
+      background: rgba(10, 12, 34, 0.65); border: 1px solid rgba(255, 255, 255, 0.12);
+      border-radius: 18px; padding: 8px; overflow: hidden;
+    }
+    .room-summary { min-width: 0; }
+    .room-summary h3 { margin: 0 0 6px; font-size: 20px; display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+    .room-summary p { margin: 0 0 10px; font-size: 13px; color: var(--text-muted); line-height: 1.45; }
+
+    .upgrades-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(275px, 1fr)); gap: 14px; width: 100%; }
+    .upgrade-card {
+      background: rgba(255, 255, 255, 0.06); border: 1px solid rgba(255, 255, 255, 0.15);
+      border-radius: 22px; padding: 16px; display: flex; flex-direction: column;
+      justify-content: space-between; gap: 12px; transition: border-color 0.25s ease, transform 0.2s ease; min-width: 0;
+    }
+    .upgrade-card.maxed { border-color: rgba(126, 247, 212, 0.5); background: rgba(126, 247, 212, 0.06); }
+    .upgrade-card.locked { opacity: 0.72; border-style: dashed; }
+    .upgrade-card.just-upgraded { animation: cardGlow 0.8s ease; }
+    @keyframes cardGlow {
+      0% { box-shadow: 0 0 0 0 rgba(255, 217, 112, 0.8); transform: scale(1.02); }
+      100% { box-shadow: 0 0 0 18px rgba(255, 217, 112, 0); transform: scale(1); }
+    }
+    .upgrade-room-tag { font-size: 11px; font-weight: 700; text-transform: uppercase; letter-spacing: 0.05em; color: var(--accent-cyan); }
+    .upgrade-obj-title { margin: 3px 0 6px; font-size: 16px; font-weight: 800; }
+    .upgrade-lvl-row { display: flex; gap: 8px; flex-wrap: wrap; font-size: 12px; margin-bottom: 8px; }
+    .lvl-chip { padding: 3px 9px; border-radius: 999px; font-weight: 700; background: rgba(255,255,255,0.08); color: var(--text-main); }
+    .lvl-chip.next { background: rgba(126, 247, 212, 0.14); color: var(--accent-mint); }
+
+    .upgrade-preview-pair {
+      display: flex; align-items: center; justify-content: space-between; gap: 6px;
+      background: rgba(10, 12, 34, 0.62); border: 1px solid rgba(255, 255, 255, 0.1);
+      border-radius: 16px; padding: 8px 10px; min-width: 0;
+    }
+    .preview-box { flex: 1; display: flex; flex-direction: column; align-items: center; gap: 4px; min-width: 0; }
+    .preview-box span { font-size: 10px; font-weight: 700; color: var(--text-muted); text-transform: uppercase; text-align: center; }
+    .preview-box svg { width: 82px; max-width: 100%; height: 62px; display: block; }
+    .preview-arrow { font-size: 18px; color: var(--accent-gold); font-weight: 800; flex-shrink: 0; }
+    .upgrade-desc { font-size: 12px; color: var(--text-muted); line-height: 1.45; margin: 0; }
+    .upgrade-lock-note {
+      font-size: 12px; font-weight: 700; color: #ff9eb5;
+      background: rgba(255, 107, 139, 0.12); border: 1px solid rgba(255, 107, 139, 0.25);
+      border-radius: 11px; padding: 7px 10px;
+    }
+    .upgrade-footer { display: flex; flex-direction: column; gap: 6px; }
+    .upgrade-cost-line { display: flex; justify-content: space-between; align-items: center; font-size: 12px; font-weight: 700; }
+
+    /* Shop */
+    .shop-tabs { display: flex; gap: 8px; flex-wrap: wrap; justify-content: center; margin-bottom: 14px; width: 100%; }
+    .shop-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(195px, 1fr)); gap: 12px; width: 100%; }
+    .shop-item {
+      background: rgba(255, 255, 255, 0.06); border: 1px solid rgba(255, 255, 255, 0.14);
+      border-radius: 20px; padding: 14px; display: flex; flex-direction: column;
+      align-items: center; text-align: center; gap: 10px; transition: border-color 0.2s ease, transform 0.15s ease; min-width: 0;
+    }
+    .shop-item.equipped { border-color: var(--accent-mint); background: rgba(126, 247, 212, 0.09); }
+    .shop-preview {
+      width: 100%; height: 86px; border-radius: 14px;
+      background: rgba(10, 12, 32, 0.55); border: 1px solid rgba(255, 255, 255, 0.1);
+      display: flex; align-items: center; justify-content: center; gap: 6px; overflow: hidden; position: relative;
+    }
+    .shop-item-name { font-weight: 700; font-size: 14px; }
+    .shop-item-desc { font-size: 11px; color: var(--text-muted); min-height: 28px; }
+
+    /* Achievements & Stats */
+    .ach-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(250px, 1fr)); gap: 12px; width: 100%; }
+    .ach-card {
+      background: rgba(255, 255, 255, 0.05); border: 1px solid rgba(255, 255, 255, 0.12);
+      border-radius: 18px; padding: 14px; display: flex; gap: 12px; align-items: center; min-width: 0;
+    }
+    .ach-card.unlocked { border-color: rgba(255, 217, 112, 0.45); background: rgba(255, 217, 112, 0.08); }
+    .ach-icon {
+      width: 46px; height: 46px; border-radius: 14px; background: rgba(255, 255, 255, 0.08);
+      display: flex; align-items: center; justify-content: center; font-size: 24px; flex-shrink: 0;
+    }
+    .ach-info { flex: 1; min-width: 0; }
+    .ach-title { font-weight: 700; font-size: 14px; }
+    .ach-desc { font-size: 12px; color: var(--text-muted); margin: 2px 0 6px; }
+    .ach-meta { display: flex; justify-content: space-between; font-size: 11px; font-weight: 700; color: var(--accent-gold); align-items: center; }
+
+    .stats-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(170px, 1fr)); gap: 12px; width: 100%; }
+    .stat-card {
+      background: rgba(255, 255, 255, 0.06); border: 1px solid rgba(255, 255, 255, 0.12);
+      border-radius: 18px; padding: 14px; display: flex; flex-direction: column; gap: 4px; min-width: 0;
+    }
+    .stat-card-label { font-size: 12px; color: var(--text-muted); }
+    .stat-card-value { font-size: 22px; font-weight: 800; color: var(--text-main); display: flex; align-items: center; gap: 6px; }
+
+    /* Modes */
+    .modes-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 14px; width: 100%; }
+    .mode-card {
+      background: rgba(255, 255, 255, 0.06); border: 1px solid rgba(255, 255, 255, 0.15);
+      border-radius: 22px; padding: 20px 16px; display: flex; flex-direction: column;
+      justify-content: space-between; gap: 14px; text-align: center; align-items: center; min-width: 0;
+    }
+    .mode-icon { font-size: 40px; }
+    .mode-card h3 { margin: 0; font-size: 18px; }
+    .mode-card p { margin: 0; font-size: 13px; color: var(--text-muted); line-height: 1.45; }
+    .mode-badge {
+      font-size: 12px; font-weight: 700; padding: 5px 11px; border-radius: 999px;
+      background: rgba(123, 227, 255, 0.12); color: var(--accent-cyan);
+      display: inline-flex; align-items: center; gap: 4px; flex-wrap: wrap; justify-content: center;
+    }
+
+    /* Game Screen */
+    .game-screen {
+      justify-content: space-between;
+      min-height: calc(100dvh - max(12px, env(safe-area-inset-top)) - max(22px, env(safe-area-inset-bottom)));
+      gap: 12px; max-width: 880px;
+    }
+    .hud-header {
+      width: 100%; background: var(--panel-bg); border: 1px solid var(--panel-border);
+      border-radius: 22px; padding: 12px 16px; backdrop-filter: blur(12px);
+      box-shadow: var(--shadow-soft); display: flex; flex-direction: column; gap: 8px;
+    }
+    .hud-top { display: flex; align-items: center; justify-content: space-between; gap: 10px; }
+    .hud-title-group { display: flex; align-items: center; gap: 10px; min-width: 0; }
+    .mini-bot { width: 40px; height: 40px; flex-shrink: 0; }
+    .level-meta { display: flex; flex-direction: column; min-width: 0; }
+    .level-badge { font-size: 11px; font-weight: 700; color: var(--accent-cyan); text-transform: uppercase; letter-spacing: 0.05em; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .level-name { font-size: 16px; font-weight: 700; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .hud-actions-top { display: flex; align-items: center; gap: 6px; flex-shrink: 0; }
+    .hud-stats {
+      display: flex; align-items: center; justify-content: space-between;
+      gap: 8px; flex-wrap: wrap; padding-top: 8px; border-top: 1px solid rgba(255, 255, 255, 0.08);
+    }
+    .stat-pill {
+      display: inline-flex; align-items: center; gap: 6px; font-size: 13px; font-weight: 600;
+      color: var(--text-muted); background: rgba(255, 255, 255, 0.05); padding: 5px 11px; border-radius: 12px;
+    }
+    .stat-pill strong { color: var(--text-main); font-weight: 800; }
+
+    .board-wrap {
+      flex: 1; width: 100%; display: flex; flex-direction: column; align-items: center;
+      justify-content: center; padding: 8px 2px; touch-action: none;
+    }
+    .tubes-board {
+      display: flex; flex-wrap: wrap; align-items: flex-end; justify-content: center;
+      gap: var(--board-row-gap) var(--board-col-gap); width: 100%; touch-action: none;
+    }
+    .tube-unit { display: flex; flex-direction: column; align-items: center; gap: 6px; position: relative; touch-action: none; }
+    .tube-status {
+      height: 16px; font-size: 11px; font-weight: 700; color: var(--accent-mint);
+      opacity: 0; transform: translateY(4px); transition: opacity 0.2s ease, transform 0.2s ease; pointer-events: none; white-space: nowrap;
+    }
+    .tube-unit.completed .tube-status { opacity: 1; transform: translateY(0); }
+    .tube-unit.valid-target .tube-status { opacity: 1; transform: translateY(0); color: var(--accent-cyan); }
+    .tube-key-hint { font-size: 10px; font-weight: 700; color: rgba(255, 255, 255, 0.32); line-height: 1; }
+
+    .tube {
+      position: relative; width: var(--tube-w); height: var(--tube-h);
+      border-radius: 16px 16px 34px 34px; border: 2px solid rgba(205, 218, 255, 0.34);
+      border-top-color: rgba(226, 232, 255, 0.55);
+      background: linear-gradient(90deg, rgba(255,255,255,0.14) 0%, rgba(255,255,255,0.04) 30%, rgba(255,255,255,0.03) 75%, rgba(255,255,255,0.12) 100%);
+      box-shadow: inset 0 -10px 18px rgba(130, 140, 255, 0.12), 0 14px 28px rgba(4, 6, 20, 0.45);
+      padding: 10px 7px 12px; display: flex; flex-direction: column-reverse; justify-content: flex-start;
+      gap: var(--parcel-gap); cursor: pointer;
+      transition: transform 0.18s ease, border-color 0.2s ease, box-shadow 0.2s ease;
+      backdrop-filter: blur(4px); touch-action: none;
+    }
+    .tube:active { transform: scale(0.97); }
+    .tube::before {
+      content: ""; position: absolute; top: -6px; left: -5px; right: -5px; height: 11px; border-radius: 999px;
+      border: 2px solid rgba(220, 228, 255, 0.45);
+      background: linear-gradient(180deg, rgba(255,255,255,0.28), rgba(255,255,255,0.06)); pointer-events: none;
+    }
+    .tube::after {
+      content: ""; position: absolute; top: 12px; bottom: 18px; left: 7px; width: 6px; border-radius: 999px;
+      background: linear-gradient(180deg, rgba(255,255,255,0.24), rgba(255,255,255,0.02)); pointer-events: none;
+    }
+
+    .skin-tube-neon .tube {
+      border-color: rgba(123, 227, 255, 0.65);
+      background: linear-gradient(90deg, rgba(123,227,255,0.18), rgba(182,148,255,0.05) 50%, rgba(255,142,199,0.18));
+      box-shadow: inset 0 0 16px rgba(123, 227, 255, 0.18), 0 0 18px rgba(123, 227, 255, 0.22);
+    }
+    .skin-tube-gold .tube {
+      border-color: rgba(255, 217, 112, 0.65);
+      background: linear-gradient(90deg, rgba(255,217,112,0.18), rgba(255,255,255,0.04) 50%, rgba(255,180,70,0.18));
+    }
+    .skin-tube-gold .tube::before { border-color: #ffd970; }
+    .skin-tube-ice .tube { border-color: rgba(186, 240, 255, 0.72); background: linear-gradient(160deg, rgba(215, 248, 255, 0.24), rgba(110, 195, 255, 0.08)); }
+    .skin-tube-cyber .tube {
+      border-radius: 10px 10px 20px 20px; border-color: rgba(126, 247, 212, 0.55);
+      background: repeating-linear-gradient(0deg, rgba(126,247,212,0.08) 0 4px, transparent 4px 12px);
+    }
+
+    .tube-unit.selected .tube {
+      border-color: var(--accent-pink);
+      box-shadow: 0 0 0 3px rgba(255, 142, 199, 0.26), 0 14px 32px rgba(255, 142, 199, 0.3);
+      transform: translateY(-4px);
+    }
+    .tube-unit.valid-target .tube {
+      border-color: var(--accent-cyan);
+      box-shadow: 0 0 0 3px rgba(123, 227, 255, 0.22), 0 0 22px rgba(123, 227, 255, 0.35);
+      animation: targetPulse 1.3s ease-in-out infinite;
+    }
+    .tube-unit.drag-over .tube {
+      border-color: var(--accent-mint);
+      box-shadow: 0 0 0 4px rgba(126, 247, 212, 0.34), 0 0 26px rgba(126, 247, 212, 0.48);
+      transform: scale(1.04);
+    }
+    .tube-unit.completed .tube {
+      border-color: rgba(126, 247, 212, 0.75);
+      box-shadow: inset 0 0 18px rgba(126, 247, 212, 0.16), 0 0 22px rgba(126, 247, 212, 0.24);
+    }
+    @keyframes targetPulse {
+      0%, 100% { box-shadow: 0 0 0 2px rgba(123,227,255,0.22), 0 0 16px rgba(123,227,255,0.26); }
+      50% { box-shadow: 0 0 0 4px rgba(123,227,255,0.34), 0 0 26px rgba(123,227,255,0.45); }
+    }
+    .tube-unit.invalid-shake .tube { animation: shake 0.34s ease; border-color: #ff6b8b; }
+    @keyframes shake {
+      0%, 100% { transform: translateX(0); }
+      20% { transform: translateX(-6px); }
+      45% { transform: translateX(6px); }
+      70% { transform: translateX(-4px); }
+      85% { transform: translateX(4px); }
+    }
+
+    /* Custom Volumetric Parcel Models */
+    .parcel {
+      position: relative; width: 100%; height: var(--parcel-h); border-radius: 13px;
+      display: flex; align-items: center; justify-content: center; flex-shrink: 0;
+      box-shadow: inset 0 3px 6px rgba(255,255,255,0.55), inset 0 -5px 8px rgba(0,0,0,0.28), 0 4px 10px rgba(0,0,0,0.32);
+      border: 1.5px solid rgba(255, 255, 255, 0.5);
+      transition: transform 0.2s cubic-bezier(0.34, 1.56, 0.64, 1), opacity 0.12s ease;
+      pointer-events: none; overflow: hidden;
+    }
+    .parcel::before {
+      content: ""; position: absolute; top: 0; left: 50%; transform: translateX(-50%);
+      width: 22px; height: 6px; border-radius: 0 0 5px 5px; background: rgba(255, 255, 255, 0.48); z-index: 2;
+    }
+    .parcel::after {
+      content: ""; position: absolute; top: 2px; left: 4px; right: 4px; height: 35%;
+      border-radius: 9px 9px 14px 14px;
+      background: linear-gradient(180deg, rgba(255,255,255,0.32), rgba(255,255,255,0));
+      pointer-events: none; z-index: 1;
+    }
+    .parcel-svg { width: 78%; height: 82%; position: relative; z-index: 2; filter: drop-shadow(0 2px 3px rgba(10, 8, 30, 0.35)); }
+
+    .parcel-0 { background: linear-gradient(150deg, #ffe785 0%, #f59f28 100%); border-color: #fff2b2; }
+    .parcel-1 { background: linear-gradient(150deg, #8ee4ff 0%, #4173eb 100%); border-color: #c8f2ff; }
+    .parcel-2 { background: linear-gradient(150deg, #e0b8ff 0%, #864ce6 100%); border-color: #f0dbff; }
+    .parcel-3 { background: linear-gradient(150deg, #ffb0cd 0%, #e5497e 100%); border-color: #ffd8e8; }
+    .parcel-4 { background: linear-gradient(150deg, #98f7e3 0%, #1ea889 100%); border-color: #cbfff3; }
+    .parcel-5 { background: linear-gradient(150deg, #cfc5bb 0%, #6f6157 100%); border-color: #ebe3dc; }
+    .parcel-6 { background: linear-gradient(150deg, #ffab85 0%, #df3559 100%); border-color: #ffd6c4; }
+    .parcel-7 { background: linear-gradient(150deg, #bdff80 0%, #17a863 100%); border-color: #e4ffc9; }
+
+    .skin-parcel-holo .parcel { border: 1.5px solid rgba(255, 255, 255, 0.82); box-shadow: inset 0 0 14px rgba(255,255,255,0.5), 0 0 12px rgba(123,227,255,0.34); }
+    .skin-parcel-neon .parcel { border-radius: 9px; border: 2px solid rgba(255,255,255,0.8); filter: saturate(1.22); }
+    .skin-parcel-royal .parcel { border: 2px solid #ffe484; }
+    .skin-parcel-royal .parcel::before { background: #ffe484; width: 26px; }
+
+    .tube-unit.selected .parcel.is-top {
+      transform: translateY(-11px) scale(1.04);
+      box-shadow: inset 0 3px 5px rgba(255,255,255,0.6), inset 0 -4px 7px rgba(0,0,0,0.18), 0 10px 18px rgba(0,0,0,0.38);
+    }
+    .parcel.hidden-source { opacity: 0; }
+    .parcel.placeholder { visibility: hidden; }
+    .floating-parcel { position: fixed; z-index: 60; pointer-events: none; margin: 0; will-change: transform, left, top; }
+
+    .hud-footer { width: 100%; display: flex; align-items: center; justify-content: center; gap: 12px; padding-bottom: 4px; }
+    .hud-footer .btn { flex: 1; max-width: 190px; padding: 12px 16px; background: var(--panel-bg); border-color: var(--panel-border); min-height: 46px; }
+    .hint-text { font-size: 12px; color: var(--text-muted); text-align: center; margin-top: 10px; min-height: 18px; }
+    .board-dense { --tube-w: 68px; --tube-h: 228px; --parcel-h: 45px; --parcel-gap: 5px; }
+
+    /* Modal */
+    .modal-backdrop {
+      position: fixed; inset: 0; background: rgba(8, 10, 28, 0.74); backdrop-filter: blur(8px);
+      display: none; align-items: center; justify-content: center;
+      padding: max(14px, env(safe-area-inset-top)) max(14px, env(safe-area-inset-right)) max(14px, env(safe-area-inset-bottom)) max(14px, env(safe-area-inset-left));
+      z-index: 80;
+    }
+    .modal-backdrop.active { display: flex; animation: fadeIn 0.25s ease; }
+    @keyframes fadeIn { from { opacity: 0; } to { opacity: 1; } }
+
+    .modal-card {
+      width: 100%; max-width: 420px; max-height: calc(100dvh - 28px); overflow-y: auto;
+      background: linear-gradient(170deg, rgba(35,31,82,0.97) 0%, rgba(22,20,56,0.98) 100%);
+      border: 1px solid rgba(196, 181, 253, 0.34); border-radius: 28px; padding: 24px 20px; text-align: center;
+      box-shadow: 0 22px 50px rgba(0,0,0,0.55); display: flex; flex-direction: column; align-items: center; gap: 12px;
+      animation: popIn 0.3s cubic-bezier(0.34, 1.56, 0.64, 1);
+    }
+    @keyframes popIn { from { opacity: 0; transform: scale(0.86); } to { opacity: 1; transform: scale(1); } }
+    .modal-title {
+      margin: 0; font-size: 24px; font-weight: 800;
+      background: linear-gradient(120deg, #fff 20%, #7ef7d4 85%);
+      -webkit-background-clip: text; -webkit-text-fill-color: transparent;
+    }
+    .modal-subtitle { margin: 0; color: var(--text-muted); font-size: 13px; }
+    .win-stars { font-size: 32px; letter-spacing: 5px; }
+    .win-stats { display: flex; gap: 10px; width: 100%; justify-content: center; }
+    .win-stat-box { flex: 1; background: rgba(255,255,255,0.06); border: 1px solid rgba(255,255,255,0.12); border-radius: 15px; padding: 9px; }
+    .win-stat-label { font-size: 11px; color: var(--text-muted); }
+    .win-stat-value { font-size: 18px; font-weight: 800; margin-top: 2px; }
+    .reward-pill {
+      display: inline-flex; align-items: center; gap: 6px; font-size: 13px; font-weight: 800; color: #20163b;
+      background: linear-gradient(135deg, #ffe57f, #ffad5e); padding: 5px 14px; border-radius: 999px;
+    }
+    .modal-actions { display: flex; flex-direction: column; gap: 9px; width: 100%; margin-top: 4px; }
+    .modal-actions-row { display: flex; gap: 9px; width: 100%; }
+    .modal-actions-row .btn { flex: 1; }
+
+    .toast-stack {
+      position: fixed;
+      top: max(16px, env(safe-area-inset-top));
+      right: max(16px, env(safe-area-inset-right));
+      z-index: 95; display: flex; flex-direction: column; gap: 8px; pointer-events: none;
+      max-width: calc(100vw - 32px);
+    }
+    .toast {
+      background: rgba(27, 24, 68, 0.96); border: 1px solid rgba(255, 217, 112, 0.55);
+      border-radius: 16px; padding: 10px 14px; display: flex; align-items: center; gap: 10px;
+      box-shadow: 0 10px 26px rgba(0, 0, 0, 0.45); animation: toastIn 0.3s ease;
+    }
+    @keyframes toastIn { from { opacity: 0; transform: translateX(30px); } to { opacity: 1; transform: translateX(0); } }
+    #confettiCanvas { position: fixed; inset: 0; width: 100%; height: 100%; pointer-events: none; z-index: 90; }
+
+    /* MOBILE ADAPTATION 9:16 */
+    @media (max-width: 720px) { .station-room-header { grid-template-columns: 1fr; } }
+    @media (max-width: 680px) {
+      .modes-grid { grid-template-columns: 1fr; }
+      .hub-nav-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
+    }
+
+    @media (max-width: 600px) {
+      :root { --tube-w: 66px; --tube-h: 212px; --parcel-h: 43px; --parcel-gap: 5px; --board-row-gap: 14px; --board-col-gap: 10px; }
+      .board-dense { --tube-w: 58px; --tube-h: 192px; --parcel-h: 38px; --parcel-gap: 4px; --board-row-gap: 12px; --board-col-gap: 8px; }
+
+      .app { padding: max(8px, env(safe-area-inset-top)) max(10px, env(safe-area-inset-right)) max(12px, env(safe-area-inset-bottom)) max(10px, env(safe-area-inset-left)); }
+      .global-topbar { padding: 8px 10px; border-radius: 16px; margin-bottom: 10px; gap: 6px; }
+      .topbar-title { font-size: 15px; }
+      .topbar-right { gap: 5px; }
+      .coin-pill { padding: 5px 9px; font-size: 13px; }
+      .btn-icon { min-width: 40px; min-height: 40px; padding: 7px 8px; }
+      .btn { min-height: 42px; }
+      .glass-card { padding: 15px 12px; border-radius: 22px; }
+
+      .hub-hero { gap: 9px; margin-bottom: 14px; }
+      .mascot-wrap { width: 84px; height: 84px; }
+      .game-subtitle { font-size: 13px; }
+      .btn-primary { width: 100%; max-width: 320px; padding: 13px 20px; }
+      .nav-tile { padding: 13px 10px; border-radius: 16px; min-height: 92px; justify-content: center; }
+      .nav-tile-icon { font-size: 25px; }
+      .nav-tile-title { font-size: 13px; }
+
+      .levels-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; }
+      .level-tile { padding: 10px 6px; min-height: 76px; justify-content: center; }
+      .chapter-banner { padding: 12px 14px; }
+      .chapter-banner h3 { font-size: 16px; }
+
+      .upgrades-grid { grid-template-columns: 1fr; gap: 12px; }
+      .upgrade-card { padding: 14px 12px; border-radius: 18px; }
+      .station-room-header { padding: 10px; gap: 10px; border-radius: 18px; }
+
+      .shop-tabs { flex-wrap: nowrap; justify-content: flex-start; overflow-x: auto; padding-bottom: 4px; -webkit-overflow-scrolling: touch; }
+      .shop-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
+      .shop-item { padding: 11px 9px; border-radius: 16px; }
+      .shop-preview { height: 76px; }
+
+      .ach-grid { grid-template-columns: 1fr; gap: 10px; }
+      .stats-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 9px; }
+      .stat-card { padding: 11px; border-radius: 15px; }
+      .stat-card-value { font-size: 18px; }
+
+      .game-screen {
+        min-height: calc(100dvh - max(8px, env(safe-area-inset-top)) - max(12px, env(safe-area-inset-bottom)));
+        gap: 8px;
+      }
+      .hud-header { padding: 9px 11px; border-radius: 18px; gap: 6px; }
+      .mini-bot { width: 32px; height: 32px; }
+      .hud-title-group { gap: 7px; }
+      .level-badge { font-size: 10px; }
+      .level-name { font-size: 14px; }
+      .hud-actions-top { gap: 4px; }
+      .hud-stats { padding-top: 6px; gap: 6px; }
+      .stat-pill { font-size: 12px; padding: 4px 8px; flex: 1; justify-content: center; white-space: nowrap; }
+
+      .tubes-board.board-cols-3 { max-width: calc(3 * var(--tube-w) + 2 * var(--board-col-gap) + 12px); }
+      .tubes-board.board-cols-4 { max-width: calc(4 * var(--tube-w) + 3 * var(--board-col-gap) + 12px); }
+      .tubes-board.board-cols-5 { max-width: calc(5 * var(--tube-w) + 4 * var(--board-col-gap) + 12px); }
+
+      .tube { padding: 8px 6px 10px; border-radius: 14px 14px 28px 28px; }
+      .tube-unit { gap: 4px; }
+      .tube-status { height: 14px; font-size: 10px; }
+      .tube-key-hint { display: none; }
+      .parcel { border-radius: 10px; }
+      .parcel::before { width: 16px; height: 5px; }
+      .tube-unit.selected .parcel.is-top { transform: translateY(-9px) scale(1.04); }
+
+      .hint-text { font-size: 11px; margin-top: 6px; }
+      .hud-footer { gap: 10px; padding-bottom: 2px; }
+      .hud-footer .btn { padding: 11px 12px; min-height: 46px; font-size: 14px; }
+      .modal-card { padding: 20px 16px; border-radius: 24px; gap: 10px; }
+      .modal-title { font-size: 21px; }
+    }
+
+    @media (max-width: 400px) {
+      :root { --tube-w: 62px; --tube-h: 202px; --parcel-h: 41px; --board-col-gap: 8px; }
+      .board-dense { --tube-w: 55px; --tube-h: 184px; --parcel-h: 36px; --board-col-gap: 7px; }
+      .preview-box svg { width: 70px; height: 54px; }
+    }
+
+    @media (max-width: 350px) {
+      :root { --tube-w: 56px; --tube-h: 176px; --parcel-h: 35px; --parcel-gap: 4px; --board-row-gap: 10px; --board-col-gap: 6px; }
+      .board-dense { --tube-w: 50px; --tube-h: 162px; --parcel-h: 32px; --parcel-gap: 4px; --board-row-gap: 8px; --board-col-gap: 6px; }
+      .shop-grid { grid-template-columns: 1fr; }
+      .stats-grid { grid-template-columns: 1fr; }
+      .btn-icon { min-width: 36px; min-height: 36px; padding: 6px; }
+      .coin-pill { padding: 4px 8px; font-size: 12px; gap: 4px; }
+      .stat-pill { font-size: 11px; padding: 4px 6px; }
+      .preview-box svg { width: 62px; height: 48px; }
+      .topbar-title { font-size: 13px; }
+    }
+
+    @media (max-width: 600px) and (max-height: 670px) {
+      :root { --tube-h: 168px; --parcel-h: 34px; --parcel-gap: 4px; --board-row-gap: 8px; }
+      .board-dense { --tube-h: 158px; --parcel-h: 31px; --parcel-gap: 4px; --board-row-gap: 7px; }
+      .mascot-wrap { width: 68px; height: 68px; }
+      .game-subtitle { font-size: 12px; }
+      .hud-header { padding: 7px 10px; gap: 5px; }
+      .hud-stats { padding-top: 5px; }
+      .hint-text { display: none; }
+      .tube-unit.selected .parcel.is-top { transform: translateY(-7px) scale(1.03); }
+    }
+
+    @media (max-height: 520px) and (orientation: landscape) {
+      .app { padding: max(6px, env(safe-area-inset-top)) max(12px, env(safe-area-inset-right)) max(6px, env(safe-area-inset-bottom)) max(12px, env(safe-area-inset-left)); }
+      .game-screen { min-height: calc(100dvh - 12px); gap: 6px; }
+      .hud-header { flex-direction: row; align-items: center; justify-content: space-between; padding: 6px 12px; gap: 10px; }
+      .hud-stats { border-top: none; padding-top: 0; }
+      .tubes-board, .tubes-board.board-cols-3, .tubes-board.board-cols-4, .tubes-board.board-cols-5 { max-width: 100%; gap: 10px 8px; }
+      :root, .board-dense { --tube-w: 56px; --tube-h: 150px; --parcel-h: 29px; --parcel-gap: 4px; }
+      .tube { padding: 6px 5px 8px; border-radius: 12px 12px 22px 22px; }
+      .tube-key-hint, .hint-text { display: none; }
+      .hud-footer .btn { padding: 8px 12px; min-height: 38px; }
+    }
+  </style>
+</head>
+<body>
+  <svg width="0" height="0" style="position:absolute;overflow:hidden;pointer-events:none;" aria-hidden="true">
+    <defs>
+      <radialGradient id="coinGrad" cx="35%" cy="30%" r="70%">
+        <stop offset="0%" stop-color="#fff9cc"/>
+        <stop offset="35%" stop-color="#ffe066"/>
+        <stop offset="78%" stop-color="#f5a623"/>
+        <stop offset="100%" stop-color="#b86b08"/>
+      </radialGradient>
+      <linearGradient id="coinRim" x1="0" y1="0" x2="1" y2="1">
+        <stop offset="0%" stop-color="#fff099"/>
+        <stop offset="100%" stop-color="#c97408"/>
+      </linearGradient>
+      <linearGradient id="goldStarGrad" x1="0" y1="0" x2="1" y2="1">
+        <stop offset="0%" stop-color="#fffbe0"/>
+        <stop offset="55%" stop-color="#ffd54f"/>
+        <stop offset="100%" stop-color="#e67e00"/>
+      </linearGradient>
+      <linearGradient id="moonGrad" x1="0" y1="0" x2="1" y2="1">
+        <stop offset="0%" stop-color="#ffffff"/>
+        <stop offset="60%" stop-color="#cbe8ff"/>
+        <stop offset="100%" stop-color="#7eb6ff"/>
+      </linearGradient>
+      <linearGradient id="planetGrad" x1="0" y1="0" x2="1" y2="1">
+        <stop offset="0%" stop-color="#ffddfa"/>
+        <stop offset="50%" stop-color="#b678ff"/>
+        <stop offset="100%" stop-color="#4e239e"/>
+      </linearGradient>
+      <linearGradient id="rocketBody" x1="0" y1="0" x2="1" y2="1">
+        <stop offset="0%" stop-color="#ffffff"/>
+        <stop offset="65%" stop-color="#e3e8ff"/>
+        <stop offset="100%" stop-color="#9fa9d6"/>
+      </linearGradient>
+      <linearGradient id="rockGrad" x1="0" y1="0" x2="1" y2="1">
+        <stop offset="0%" stop-color="#b5a69b"/>
+        <stop offset="55%" stop-color="#7a6a60"/>
+        <stop offset="100%" stop-color="#473c36"/>
+      </linearGradient>
+    </defs>
+  </svg>
+
+  <div class="space-bg" id="spaceBg">
+    <div class="nebula-orb nebula-1"></div>
+    <div class="nebula-orb nebula-2"></div>
+    <div class="fx-layer" id="fxLayer"></div>
+  </div>
+
+  <canvas id="confettiCanvas"></canvas>
+  <div class="toast-stack" id="toastStack"></div>
+
+  <main class="app">
+    <header class="global-topbar" id="globalTopbar">
+      <div class="topbar-left">
+        <button class="btn btn-icon" id="backToHubBtn" style="display:none;" aria-label="Назад">←</button>
+        <span class="topbar-title" id="topbarTitle">🌙 Лунная почта 3.1</span>
+      </div>
+      <div class="topbar-right">
+        <div class="coin-pill" id="globalCoinsPill">
+          <span id="globalCoinIconSlot"></span>
+          <span id="globalCoins">0</span>
+        </div>
+        <button class="btn btn-icon audio-btn" id="globalMusicBtn" title="Музыка вкл/выкл" aria-label="Музыка">🎵</button>
+        <button class="btn btn-icon audio-btn" id="globalSoundBtn" title="Эффекты вкл/выкл" aria-label="Звуковые эффекты">🔊</button>
+      </div>
+    </header>
+
+    <!-- HUB -->
+    <section class="screen active" id="hubScreen">
+      <div class="glass-card">
+        <div class="hub-hero">
+          <div class="brand-badge">🚀 Космическая служба доставки • v3.1</div>
+          <div class="mascot-wrap" id="hubMascot" aria-hidden="true"></div>
+          <h1 class="game-title">Лунная почта</h1>
+          <p class="game-subtitle">
+            60 космических уровней, 5 модулей орбитальной станции, магазин скинов, достижения и испытания!
+          </p>
+
+          <div class="hub-progress-bar">
+            <div class="progress-row">
+              <span id="hubProgressText">Кампания: 0 / 60</span>
+              <span id="hubStarsText">⭐ 0 / 180</span>
+            </div>
+            <div class="progress-track">
+              <div class="progress-fill" id="hubProgressFill" style="width: 0%"></div>
+            </div>
+          </div>
+
+          <button class="btn btn-primary" id="playBtn">▶ Играть</button>
+        </div>
+
+        <div class="hub-nav-grid">
+          <button class="nav-tile" data-nav="campaignScreen">
+            <span class="nav-tile-icon">🗺️</span>
+            <span class="nav-tile-title">Кампания</span>
+            <span class="nav-tile-sub">5 глав • 60 уровней</span>
+          </button>
+          <button class="nav-tile" data-nav="modesScreen">
+            <span class="nav-tile-icon">⚡</span>
+            <span class="nav-tile-title">Режимы игры</span>
+            <span class="nav-tile-sub">День, время, бесконечный</span>
+          </button>
+          <button class="nav-tile" data-nav="stationScreen">
+            <span class="nav-tile-icon">🛰️</span>
+            <span class="nav-tile-title">Станция</span>
+            <span class="nav-tile-sub" id="hubStationSub">5 отсеков • улучшения</span>
+          </button>
+          <button class="nav-tile" data-nav="shopScreen">
+            <span class="nav-tile-icon">🛍️</span>
+            <span class="nav-tile-title">Магазин</span>
+            <span class="nav-tile-sub">Скины и оформление</span>
+          </button>
+          <button class="nav-tile" data-nav="achievementsScreen">
+            <span class="nav-tile-icon">🏅</span>
+            <span class="nav-tile-title">Достижения</span>
+            <span class="nav-tile-sub" id="hubAchSub">0 / 14 открыто</span>
+          </button>
+          <button class="nav-tile" data-nav="statsScreen">
+            <span class="nav-tile-icon">📊</span>
+            <span class="nav-tile-title">Статистика</span>
+            <span class="nav-tile-sub">Рекорды и время</span>
+          </button>
+        </div>
+      </div>
+    </section>
+
+    <!-- CAMPAIGN -->
+    <section class="screen" id="campaignScreen">
+      <div class="glass-card">
+        <div class="chapter-tabs" id="chapterTabs"></div>
+        <div class="chapter-banner" id="chapterBanner"></div>
+        <div class="levels-grid" id="levelsGrid"></div>
+      </div>
+    </section>
+
+    <!-- MODES -->
+    <section class="screen" id="modesScreen">
+      <div class="glass-card">
+        <div class="modes-grid" id="modesGrid"></div>
+      </div>
+    </section>
+
+    <!-- SPACE STATION -->
+    <section class="screen" id="stationScreen">
+      <div class="glass-card">
+        <div class="station-overview-strip" id="stationOverviewStrip"></div>
+        <div class="chapter-tabs" id="stationRoomTabs"></div>
+        <div class="station-room-header" id="stationRoomHeader"></div>
+        <div class="upgrades-grid" id="stationUpgradesGrid"></div>
+      </div>
+    </section>
+
+    <!-- SHOP -->
+    <section class="screen" id="shopScreen">
+      <div class="glass-card">
+        <div class="shop-tabs" id="shopTabs"></div>
+        <div class="shop-grid" id="shopGrid"></div>
+      </div>
+    </section>
+
+    <!-- ACHIEVEMENTS -->
+    <section class="screen" id="achievementsScreen">
+      <div class="glass-card">
+        <div class="ach-grid" id="achGrid"></div>
+      </div>
+    </section>
+
+    <!-- STATS -->
+    <section class="screen" id="statsScreen">
+      <div class="glass-card">
+        <div class="stats-grid" id="statsGrid"></div>
+      </div>
+    </section>
+
+    <!-- GAME -->
+    <section class="screen game-screen" id="gameScreen">
+      <header class="hud-header">
+        <div class="hud-top">
+          <div class="hud-title-group">
+            <button class="btn btn-icon" id="menuBtn" title="В меню" aria-label="В меню">☰</button>
+            <div class="mini-bot" id="hudMiniBot" aria-hidden="true"></div>
+            <div class="level-meta">
+              <span class="level-badge" id="hudLevelNum">Уровень 1 / 60</span>
+              <span class="level-name" id="hudLevelName">Лунный причал</span>
+            </div>
+          </div>
+
+          <div class="hud-actions-top">
+            <div class="coin-pill">
+              <span id="hudCoinIconSlot"></span>
+              <span id="hudCoins">0</span>
+            </div>
+            <button class="btn btn-icon audio-btn" id="musicBtn" title="Музыка вкл/выкл" aria-label="Музыка">🎵</button>
+            <button class="btn btn-icon audio-btn" id="soundBtn" title="Эффекты вкл/выкл" aria-label="Звуковые эффекты">🔊</button>
+          </div>
+        </div>
+
+        <div class="hud-stats">
+          <div class="stat-pill">📦 Ходы: <strong id="movesCount">0</strong></div>
+          <div class="stat-pill" id="timerPill">⏱️ Время: <strong id="timerDisplay">00:00</strong></div>
+          <div class="stat-pill">🏆 <span id="bestLabel">Рекорд</span>: <strong id="bestMoves">—</strong></div>
+        </div>
+      </header>
+
+      <div class="board-wrap">
+        <div class="tubes-board" id="tubesBoard"></div>
+        <div class="hint-text" id="hintText">Нажми на трубу или перетащи верхнюю посылку</div>
+      </div>
+
+      <footer class="hud-footer">
+        <button class="btn" id="undoBtn" disabled>↩ Отмена</button>
+        <button class="btn" id="restartBtn">🔄 Заново</button>
+      </footer>
+    </section>
+  </main>
+
+  <!-- VICTORY MODAL -->
+  <div class="modal-backdrop" id="winModal" role="dialog" aria-modal="true" aria-labelledby="winTitle">
+    <div class="modal-card">
+      <div class="mascot-wrap" id="winMascot" style="width: 84px; height: 84px;" aria-hidden="true"></div>
+      <div class="win-stars" id="winStars">⭐⭐⭐</div>
+      <h2 class="modal-title" id="winTitle">Посылки отправлены!</h2>
+      <p class="modal-subtitle" id="winSubtitle">Уровень пройден чисто и аккуратно</p>
+      <div class="reward-pill" id="winRewardPill" style="display:none;"></div>
+
+      <div class="win-stats">
+        <div class="win-stat-box">
+          <div class="win-stat-label" id="winStat1Label">Ходы</div>
+          <div class="win-stat-value" id="winMoves">0</div>
+        </div>
+        <div class="win-stat-box">
+          <div class="win-stat-label" id="winStat2Label">Лучший результат</div>
+          <div class="win-stat-value" id="winBest">0</div>
+        </div>
+      </div>
+
+      <div class="modal-actions">
+        <button class="btn btn-primary" id="nextLevelBtn">Следующий уровень ➔</button>
+        <div class="modal-actions-row">
+          <button class="btn" id="replayBtn">🔄 Ещё раз</button>
+          <button class="btn" id="winMenuBtn">☰ В меню</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    (() => {
+      'use strict';
+
+      // === 1. UNIFIED COIN SVG & 8 CUSTOM VOLUMETRIC PARCEL MODELS ===
+      function coinSvg(size = 16) {
+        return `<svg class="coin-icon" width="${size}" height="${size}" viewBox="0 0 24 24" aria-hidden="true">
+          <circle cx="12" cy="12" r="10.5" fill="url(#coinRim)"/>
+          <circle cx="12" cy="11.6" r="9.4" fill="url(#coinGrad)" stroke="#fff3b0" stroke-width="0.9"/>
+          <circle cx="12" cy="11.6" r="6.8" fill="none" stroke="#b86b08" stroke-width="0.9" stroke-opacity="0.55"/>
+          <path d="M12 6.8 L13.4 9.7 L16.5 10.1 L14.2 12.2 L14.8 15.3 L12 13.8 L9.2 15.3 L9.8 12.2 L7.5 10.1 L10.6 9.7 Z" fill="#fff8d6" stroke="#b86b08" stroke-width="0.65" stroke-linejoin="round"/>
+          <ellipse cx="9" cy="7.5" rx="2.8" ry="1.1" fill="#ffffff" opacity="0.5" transform="rotate(-28 9 7.5)"/>
+        </svg>`;
+      }
+
+      const PARCEL_TYPES = [
+        { id: 0, name: 'Звезда' },
+        { id: 1, name: 'Луна' },
+        { id: 2, name: 'Планета' },
+        { id: 3, name: 'Комета' },
+        { id: 4, name: 'Спутник' },
+        { id: 5, name: 'Астероид' },
+        { id: 6, name: 'Ракета' },
+        { id: 7, name: 'Пришелец' }
+      ];
+
+      function parcelGraphicSvg(typeId) {
+        switch (typeId) {
+          case 0:
+            return `<svg class="parcel-svg" viewBox="0 0 48 36" aria-hidden="true">
+              <circle cx="9" cy="10" r="1.5" fill="#fffbe6" opacity="0.85"/>
+              <circle cx="39" cy="25" r="1.7" fill="#fffbe6" opacity="0.85"/>
+              <path d="M24 3 L28.6 12.6 L39.2 14 L31.4 21.3 L33.4 31.8 L24 26.7 L14.6 31.8 L16.6 21.3 L8.8 14 L19.4 12.6 Z" fill="url(#goldStarGrad)" stroke="#7a3e00" stroke-width="1.3" stroke-linejoin="round"/>
+              <path d="M24 5.5 L27.3 12.8 L24 18.5 L20.7 12.8 Z" fill="#ffffff" opacity="0.55"/>
+            </svg>`;
+          case 1:
+            return `<svg class="parcel-svg" viewBox="0 0 48 36" aria-hidden="true">
+              <path d="M28 5 A13 13 0 1 0 36 27 A10.2 10.2 0 1 1 28 5 Z" fill="url(#moonGrad)" stroke="#1d3f8a" stroke-width="1.3" stroke-linejoin="round"/>
+              <circle cx="18" cy="18" r="2.2" fill="#90bfff" opacity="0.7"/>
+              <circle cx="22" cy="25" r="1.4" fill="#90bfff" opacity="0.7"/>
+              <path d="M35 9 L36 11.5 L38.5 12.5 L36 13.5 L35 16 L34 13.5 L31.5 12.5 L34 11.5 Z" fill="#fff59d"/>
+            </svg>`;
+          case 2:
+            return `<svg class="parcel-svg" viewBox="0 0 48 36" aria-hidden="true">
+              <ellipse cx="24" cy="18" rx="18" ry="5.5" fill="none" stroke="#ffd970" stroke-width="2.4" opacity="0.55" transform="rotate(-18 24 18)"/>
+              <circle cx="24" cy="18" r="10.5" fill="url(#planetGrad)" stroke="#2c105e" stroke-width="1.3"/>
+              <path d="M15 15 Q24 12 33 15" fill="none" stroke="#f6c7ff" stroke-width="1.8" opacity="0.55"/>
+              <path d="M16 21 Q24 24 32 21" fill="none" stroke="#5d29ad" stroke-width="1.8" opacity="0.55"/>
+              <path d="M8.5 22.5 A18 5.5 -18 0 0 39.5 13.5" fill="none" stroke="#ffe58f" stroke-width="2.6" stroke-linecap="round"/>
+              <ellipse cx="20" cy="13.5" rx="3.2" ry="1.6" fill="#ffffff" opacity="0.45" transform="rotate(-20 20 13.5)"/>
+            </svg>`;
+          case 3:
+            return `<svg class="parcel-svg" viewBox="0 0 48 36" aria-hidden="true">
+              <path d="M16 24 L40 7 L30 22 L42 16 L24 29 Z" fill="#fff2a6" opacity="0.78"/>
+              <path d="M19 20 L36 9" stroke="#ffffff" stroke-width="2" stroke-linecap="round" opacity="0.85"/>
+              <circle cx="16.5" cy="22.5" r="7.8" fill="#82e9ff" stroke="#7d1239" stroke-width="1.3"/>
+              <circle cx="14.5" cy="20.5" r="2.8" fill="#ffffff" opacity="0.75"/>
+              <circle cx="38" cy="26" r="1.4" fill="#fff5b8"/>
+            </svg>`;
+          case 4:
+            return `<svg class="parcel-svg" viewBox="0 0 48 36" aria-hidden="true">
+              <g transform="rotate(-18 24 18)">
+                <rect x="4" y="12" width="12" height="12" rx="2" fill="#2d63c8" stroke="#0c3638" stroke-width="1.2"/>
+                <line x1="8" y1="12" x2="8" y2="24" stroke="#92d5ff" stroke-width="1"/>
+                <line x1="12" y1="12" x2="12" y2="24" stroke="#92d5ff" stroke-width="1"/>
+                <line x1="4" y1="18" x2="16" y2="18" stroke="#92d5ff" stroke-width="1"/>
+                <rect x="32" y="12" width="12" height="12" rx="2" fill="#2d63c8" stroke="#0c3638" stroke-width="1.2"/>
+                <line x1="36" y1="12" x2="36" y2="24" stroke="#92d5ff" stroke-width="1"/>
+                <line x1="40" y1="12" x2="40" y2="24" stroke="#92d5ff" stroke-width="1"/>
+                <line x1="32" y1="18" x2="44" y2="18" stroke="#92d5ff" stroke-width="1"/>
+                <rect x="18" y="10" width="12" height="16" rx="3" fill="#ffd466" stroke="#0c3638" stroke-width="1.3"/>
+                <circle cx="24" cy="18" r="3" fill="#7be3ff" stroke="#0c3638" stroke-width="1"/>
+                <line x1="24" y1="10" x2="24" y2="4.5" stroke="#fff" stroke-width="1.6" stroke-linecap="round"/>
+                <circle cx="24" cy="4" r="1.8" fill="#ff739b"/>
+              </g>
+            </svg>`;
+          case 5:
+            return `<svg class="parcel-svg" viewBox="0 0 48 36" aria-hidden="true">
+              <polygon points="15,7 30,5 39,14 36,27 23,32 10,27 9,15" fill="url(#rockGrad)" stroke="#2b211c" stroke-width="1.4" stroke-linejoin="round"/>
+              <polygon points="15,7 24,14 30,5" fill="#d9ccc2" opacity="0.45"/>
+              <circle cx="17" cy="21" r="3.1" fill="#463a33" stroke="#9a897d" stroke-width="0.8"/>
+              <circle cx="28" cy="24" r="2.1" fill="#463a33" stroke="#9a897d" stroke-width="0.8"/>
+              <polygon points="27,10 31,14 27,18 23,14" fill="#68f0ff" stroke="#164b5c" stroke-width="0.9"/>
+              <polygon points="31,18 34,20.5 31,23 28.5,20.5" fill="#ffd970" stroke="#664300" stroke-width="0.8"/>
+            </svg>`;
+          case 6:
+            return `<svg class="parcel-svg" viewBox="0 0 48 36" aria-hidden="true">
+              <g transform="rotate(35 24 18)">
+                <path d="M21 28 L24 35 L27 28 Z" fill="#ffe066"/>
+                <path d="M18 21 L12 27 L18 26 Z" fill="#ff4769" stroke="#590a1f" stroke-width="1"/>
+                <path d="M30 21 L36 27 L30 26 Z" fill="#ff4769" stroke="#590a1f" stroke-width="1"/>
+                <path d="M24 3 C29 8 30 17 29 26 L19 26 C18 17 19 8 24 3 Z" fill="url(#rocketBody)" stroke="#4c1024" stroke-width="1.3"/>
+                <path d="M24 3 C26.8 6 28 9.5 28.5 12 L19.5 12 C20 9.5 21.2 6 24 3 Z" fill="#ff4769"/>
+                <circle cx="24" cy="17.5" r="3.4" fill="#6ce5ff" stroke="#363e6e" stroke-width="1.2"/>
+                <circle cx="23" cy="16.5" r="1.1" fill="#ffffff"/>
+              </g>
+            </svg>`;
+          case 7:
+            return `<svg class="parcel-svg" viewBox="0 0 48 36" aria-hidden="true">
+              <line x1="24" y1="8" x2="24" y2="3.5" stroke="#0d542d" stroke-width="1.8" stroke-linecap="round"/>
+              <circle cx="24" cy="3.2" r="2.2" fill="#ffe866" stroke="#0d542d" stroke-width="0.9"/>
+              <path d="M12 19 C12 10.5 36 10.5 36 19 C36 26.5 30 31.5 24 31.5 C18 31.5 12 26.5 12 19 Z" fill="#8dff9e" stroke="#0d542d" stroke-width="1.4"/>
+              <ellipse cx="18.5" cy="18" rx="3.4" ry="4.4" fill="#17143b" transform="rotate(-12 18.5 18)"/>
+              <ellipse cx="29.5" cy="18" rx="3.4" ry="4.4" fill="#17143b" transform="rotate(12 29.5 18)"/>
+              <circle cx="17.7" cy="16.8" r="1.2" fill="#ffffff"/>
+              <circle cx="28.7" cy="16.8" r="1.2" fill="#ffffff"/>
+              <path d="M20.5 25 Q24 27.5 27.5 25" fill="none" stroke="#0d542d" stroke-width="1.6" stroke-linecap="round"/>
+            </svg>`;
+          default: return '';
+        }
+      }
+
+      // === 2. CAMPAIGN: 5 CHAPTERS x 12 LEVELS = 60 LEVELS ===
+      const CHAPTERS = [
+        { id: 1, name: 'Лунный причал', icon: '🌙', desc: 'Уютная стартовая станция на орбите Луны. Осваиваем сортировку космической почты.', gradient: 'linear-gradient(135deg, rgba(123,227,255,0.18), rgba(139,108,255,0.18))' },
+        { id: 2, name: 'Звёздный сектор', icon: '⭐', desc: 'Оживлённые маршруты среди ярких созвездий. Потоки посылок становятся плотнее.', gradient: 'linear-gradient(135deg, rgba(255,217,112,0.18), rgba(255,142,199,0.16))' },
+        { id: 3, name: 'Пояс астероидов', icon: '☄️', desc: 'Каменные гиганты и рудные грузы. Потребуется расчёт на несколько шагов вперёд.', gradient: 'linear-gradient(135deg, rgba(215,206,197,0.18), rgba(138,123,112,0.22))' },
+        { id: 4, name: 'Туманность Ориона', icon: '🌌', desc: 'Разноцветные облака газа, ракетные рейсы и глубоко перемешанные сортировочные трубы.', gradient: 'linear-gradient(135deg, rgba(224,194,255,0.2), rgba(242,76,109,0.18))' },
+        { id: 5, name: 'Галактический рубеж', icon: '🛸', desc: 'Финальный хаб на краю вселенной: все 8 видов посылок и мастерская логистика!', gradient: 'linear-gradient(135deg, rgba(126,247,212,0.2), rgba(139,108,255,0.24))' }
+      ];
+
+      const LEVEL_NAMES = [
+        'Лунный причал', 'Звёздный экспресс', 'Тихая орбита', 'Кратер Надежды',
+        'Почтовый шлюз', 'Мягкая посадка', 'Лунный маяк', 'Орбитальный мост',
+        'Светлый горизонт', 'Серебряная пыль', 'Стыковка-7', 'Выход на курс',
+        'Орбита Сатурна', 'Сириус-Альфа', 'Двойная звезда', 'Хвост кометы',
+        'Сияние Веги', 'Гравитационный вихрь', 'Солнечный парус', 'Млечный тракт',
+        'Звёздный компас', 'Золотой пульсар', 'Сверхновая', 'Звёздные врата',
+        'Спутниковая сеть', 'Каменное кольцо', 'Дрейф валунов', 'Железный метеор',
+        'Рудный конвой', 'Каньон Цереры', 'Скальный сектор', 'Пылевая буря',
+        'Глубокий радар', 'Обходной манёвр', 'Сквозь осколки', 'Астероидный форт',
+        'Квантовая почта', 'Фиолетовый шлейф', 'Крыло туманности', 'Ракетный док',
+        'Плазменный поток', 'Тесный шлюз', 'Неоновый прибой', 'Сквозь облака',
+        'Лазерный канал', 'Магнитный узел', 'Сигнал из центра', 'Сердце туманности',
+        'Дальний рубеж', 'Край вселенной', 'Гостевой сектор', 'Контакт-9',
+        'Гиперпространство', 'Узкий коридор', 'Тёмная материя', 'Временная петля',
+        'Абсолютный порядок', 'Парад планет', 'Совет курьеров', 'Галактический хаб'
+      ];
+
+      const TUBE_CAPACITY = 4;
+
+      const LEVELS = Array.from({ length: 60 }, (_, idx) => {
+        const id = idx + 1;
+        const chapter = Math.floor(idx / 12) + 1;
+        let types = 3, empty = 1, shuffles = 10, tier = 1;
+
+        if (id <= 6) { types = 3; empty = 1; shuffles = 10 + (id - 1) * 3; tier = 1; }
+        else if (id <= 12) { types = 4; empty = 2; shuffles = 20 + (id - 7) * 3; tier = 1; }
+        else if (id <= 18) { types = 4; empty = 2; shuffles = 34 + (id - 13) * 2; tier = 1; }
+        else if (id <= 24) { types = 5; empty = 2; shuffles = 40 + (id - 19) * 3; tier = 2; }
+        else if (id <= 30) { types = 5; empty = 2; shuffles = 54 + (id - 25) * 3; tier = 2; }
+        else if (id <= 36) { types = 6; empty = 2; shuffles = 62 + (id - 31) * 3; tier = 2; }
+        else if (id <= 42) {
+          types = id === 42 ? 5 : 6; empty = id === 42 ? 1 : 2;
+          shuffles = id === 42 ? 64 : (76 + (id - 37) * 3); tier = 3;
+        } else if (id <= 48) {
+          types = id === 48 ? 6 : 7; empty = id === 48 ? 1 : 2;
+          shuffles = id === 48 ? 72 : (82 + (id - 43) * 3); tier = 3;
+        } else if (id <= 54) {
+          types = id === 54 ? 6 : 7; empty = id === 54 ? 1 : 2;
+          shuffles = id === 54 ? 78 : (92 + (id - 49) * 3); tier = 4;
+        } else {
+          types = id === 58 ? 7 : 8; empty = id === 58 ? 1 : 2;
+          shuffles = id === 58 ? 84 : (98 + (id - 55) * 6); tier = 4;
+        }
+
+        return { id, chapter, name: LEVEL_NAMES[idx], types, empty, shuffles, tier };
+      });
+
+      // === 3. SPACE STATION: 5 ROOMS & 12 SPECIFIC UPGRADEABLE OBJECTS ===
+      const STATION_ROOMS = [
+        { id: 'hub', name: 'Почтовый центр', icon: '📮', desc: 'Сердце орбитальной сортировки. Улучшай конвейеры, магистральные трубы и навигационный маяк.' },
+        { id: 'workshop', name: 'Мастерская робота', icon: '🔧', desc: 'Технический цех. Модернизация корпуса и антенны меняет внешний вид самого робота-почтальона!' },
+        { id: 'observatory', name: 'Обсерватория', icon: '🔭', desc: 'Астрономический сектор для отслеживания звёздных маршрутов и комет.' },
+        { id: 'dock', name: 'Космический док', icon: '🚀', desc: 'Грузовой ангар для приёма и отправки межпланетных почтовых кораблей.' },
+        { id: 'quarters', name: 'Жилая зона', icon: '🛋️', desc: 'Уютная кают-компания, где экипаж отдыхает между галактическими сменами.' }
+      ];
+
+      const STATION_UPGRADES = [
+        {
+          id: 'hub_sorter', roomId: 'hub', name: 'Сортировочный механизм', maxLevel: 3, costs: [60, 140, 240], req: null,
+          levels: ['Базовый ручной лоток без подсветки.', 'Пневматические направляющие с бирюзовым индикатором.', 'Двойной магнитный сортировщик и голо-экран маршрутов.', 'Квантовый золотой конвейер с энергетическими кольцами.']
+        },
+        {
+          id: 'hub_tubes', roomId: 'hub', name: 'Магистральные трубы', maxLevel: 3, costs: [70, 150, 250],
+          req: { id: 'hub_sorter', level: 1, text: 'Сортировочный механизм ур. 1' },
+          levels: ['Простые стальные стояки.', 'Прозрачные кварцевые трубы с мягким свечением.', 'Усиленные турбо-клапаны и датчики потока.', 'Сверхскоростные плазменные каналы доставки.']
+        },
+        {
+          id: 'hub_beacon', roomId: 'hub', name: 'Навигационный маяк', maxLevel: 2, costs: [110, 220],
+          req: { id: 'hub_sorter', level: 2, text: 'Сортировочный механизм ур. 2' },
+          levels: ['Тусклый дежурный маячок на крыше.', 'Пульсирующий радио-маяк с сигнальными лучами.', 'Золотой гипер-маяк, видимый из соседних секторов.']
+        },
+        {
+          id: 'ws_chassis', roomId: 'workshop', name: 'Корпус и броня робота', maxLevel: 3, costs: [65, 145, 240], req: null,
+          levels: ['Стандартная облегчённая обшивка.', 'Усиленные наплечники и защита корпуса (видно на роботе!).', 'Улучшенный визор с прицельным дисплеем.', 'Элитная золотая окантовка и защитный нагрудный щиток.']
+        },
+        {
+          id: 'ws_antenna', roomId: 'workshop', name: 'Турбо-антенна связи', maxLevel: 3, costs: [60, 130, 210],
+          req: { id: 'ws_chassis', level: 1, text: 'Корпус и броня робота ур. 1' },
+          levels: ['Одиночный базовый стержень.', 'Резонаторное кольцо усиления сигнала (видно на роботе!).', 'Двойной приёмник дальней связи.', 'Пульсирующий звёздный излучатель высшего класса.']
+        },
+        {
+          id: 'ws_bench', roomId: 'workshop', name: 'Стенд диагностики', maxLevel: 2, costs: [90, 190],
+          req: { id: 'ws_chassis', level: 1, text: 'Корпус и броня робота ур. 1' },
+          levels: ['Пустой монтажный стол.', 'Стойка с инструментами и экраном телеметрии.', 'Лазерный манипулятор и энергетическая док-станция.']
+        },
+        {
+          id: 'obs_scope', roomId: 'observatory', name: 'Главный телескоп', maxLevel: 3, costs: [75, 160, 270], req: null,
+          levels: ['Небольшой базовый окуляр.', 'Полноразмерный оптический телескоп на треноге.', 'Спаренный астрограф с широким объективом.', 'Золотой грави-телескоп дальнего космоса.']
+        },
+        {
+          id: 'obs_dome', roomId: 'observatory', name: 'Звёздный купол', maxLevel: 3, costs: [85, 175, 290],
+          req: { id: 'obs_scope', level: 1, text: 'Главный телескоп ур. 1' },
+          levels: ['Глухая затенённая крыша.', 'Прозрачный купол с картой ярких созвездий.', 'Панорама окольцованной фиолетовой планеты.', 'Галактическая проекция с сияющей кометой.']
+        },
+        {
+          id: 'dock_ship', roomId: 'dock', name: 'Почтовый шаттл', maxLevel: 3, costs: [80, 170, 280], req: null,
+          levels: ['Пустая посадочная платформа.', 'Компактный курьерский катер.', 'Усиленный грузовой фрегат с двумя двигателями.', 'Сверхсветовой золотой лайнер доставки.']
+        },
+        {
+          id: 'dock_gate', roomId: 'dock', name: 'Причальный шлюз', maxLevel: 2, costs: [95, 200],
+          req: { id: 'dock_ship', level: 1, text: 'Почтовый шаттл ур. 1' },
+          levels: ['Открытый причальный край без огней.', 'Сигнальные огни наведения и защитный барьер.', 'Автоматические стыковочные клешни и силовое поле.']
+        },
+        {
+          id: 'qtr_lounge', roomId: 'quarters', name: 'Мебель и оранжерея', maxLevel: 3, costs: [60, 135, 230], req: null,
+          levels: ['Спартанский отсек без декора.', 'Уютный диван, столик и тёплый коврик.', 'Космическая оранжерея с живыми растениями.', 'Роскошная зона отдыха с панорамным иллюминатором.']
+        },
+        {
+          id: 'qtr_lights', roomId: 'quarters', name: 'Освещение интерьера', maxLevel: 2, costs: [75, 165],
+          req: { id: 'qtr_lounge', level: 1, text: 'Мебель и оранжерея ур. 1' },
+          levels: ['Тусклая дежурная лампа.', 'Мягкие неоновые панели по контуру каюты.', 'Звёздный проектор и тёплый золотой торшер.']
+        }
+      ];
+
+      // === 4. SHOP CATALOG ===
+      const SHOP_CATEGORIES = [
+        { id: 'tubes', name: 'Трубы', icon: '🧪' },
+        { id: 'parcels', name: 'Посылки', icon: '📦' },
+        { id: 'robot', name: 'Робот', icon: '🤖' },
+        { id: 'bg', name: 'Фоны', icon: '🌌' },
+        { id: 'fx', name: 'Эффекты', icon: '✨' }
+      ];
+
+      const SHOP_ITEMS = [
+        { id: 'tube-classic', cat: 'tubes', name: 'Лунное стекло', desc: 'Классические прозрачные трубы', price: 0 },
+        { id: 'tube-neon', cat: 'tubes', name: 'Неоновый кварц', desc: 'Яркое бирюзово-розовое свечение', price: 80 },
+        { id: 'tube-gold', cat: 'tubes', name: 'Золотая латунь', desc: 'Премиальные позолоченные ободки', price: 140 },
+        { id: 'tube-ice', cat: 'tubes', name: 'Ледяной хрусталь', desc: 'Морозное сияние дальних комет', price: 180 },
+        { id: 'tube-cyber', cat: 'tubes', name: 'Кибер-сетка', desc: 'Угловатая техно-геометрия', price: 220 },
+
+        { id: 'parcel-classic', cat: 'parcels', name: 'Пастельный крафт', desc: 'Объёмные уютные контейнеры', price: 0 },
+        { id: 'parcel-holo', cat: 'parcels', name: 'Голограмма', desc: 'Сияющий неоновый блик по контуру', price: 90 },
+        { id: 'parcel-neon', cat: 'parcels', name: 'Галактический неон', desc: 'Сочный насыщенный контраст', price: 150 },
+        { id: 'parcel-royal', cat: 'parcels', name: 'Золотая почта', desc: 'Золотые рамки и пломбы', price: 210 },
+
+        { id: 'robot-classic', cat: 'robot', name: 'Лучик (Классика)', desc: 'Лавандовый почтальон', price: 0 },
+        { id: 'robot-captain', cat: 'robot', name: 'Звёздный капитан', desc: 'Золотой корпус и яркий визор', price: 120 },
+        { id: 'robot-pink', cat: 'robot', name: 'Космо-пилот', desc: 'Нежно-розовый корпус с антенной', price: 140 },
+        { id: 'robot-cyber', cat: 'robot', name: 'Нео-Кибер', desc: 'Тёмный титан и мятный неон', price: 200 },
+
+        { id: 'bg-classic', cat: 'bg', name: 'Глубокий космос', desc: 'Тёмно-синяя тишина орбиты', price: 0 },
+        { id: 'bg-nebula', cat: 'bg', name: 'Фиолетовая туманность', desc: 'Насыщенные облака Ориона', price: 110 },
+        { id: 'bg-aurora', cat: 'bg', name: 'Северное сияние', desc: 'Изумрудные космические волны', price: 160 },
+        { id: 'bg-sunset', cat: 'bg', name: 'Закатная орбита', desc: 'Розово-пурпурный горизонт', price: 190 },
+
+        { id: 'fx-stars', cat: 'fx', name: 'Мерцание звёзд', desc: 'Спокойное звёздное небо', price: 0 },
+        { id: 'fx-meteors', cat: 'fx', name: 'Метеоритный поток', desc: 'Падающие звёзды на фоне', price: 130 },
+        { id: 'fx-dust', cat: 'fx', name: 'Звёздная пыль', desc: 'Золотые парящие искорки', price: 160 },
+        { id: 'fx-aurora', cat: 'fx', name: 'Полярные волны', desc: 'Мягкое сияние на горизонте', price: 200 }
+      ];
+
+      // === 5. ACHIEVEMENTS (14) ===
+      function getTotalStationLevel(s) {
+        return Object.values(s.stationUpgrades || {}).reduce((a, b) => a + b, 0);
+      }
+
+      const ACHIEVEMENTS = [
+        { id: 'first_win', icon: '🚀', title: 'Первый запуск', desc: 'Пройти первый уровень кампании', target: 1, reward: 30, val: s => Object.keys(s.completedLevels).length },
+        { id: 'novice_10', icon: '📦', title: 'Почтальон-новичок', desc: 'Пройти 10 уровней кампании', target: 10, reward: 50, val: s => Object.keys(s.completedLevels).length },
+        { id: 'courier_20', icon: '🌠', title: 'Звёздный курьер', desc: 'Пройти 20 уровней кампании', target: 20, reward: 75, val: s => Object.keys(s.completedLevels).length },
+        { id: 'pro_30', icon: '🪐', title: 'Космический профессионал', desc: 'Пройти 30 уровней кампании', target: 30, reward: 100, val: s => Object.keys(s.completedLevels).length },
+        { id: 'master_45', icon: '🛸', title: 'Легенда орбиты', desc: 'Пройти 45 уровней кампании', target: 45, reward: 130, val: s => Object.keys(s.completedLevels).length },
+        { id: 'galaxy_60', icon: '👑', title: 'Покоритель галактики', desc: 'Завершить все 60 уровней кампании', target: 60, reward: 250, val: s => Object.keys(s.completedLevels).length },
+        { id: 'no_undo', icon: '🎯', title: 'Без ошибок', desc: 'Пройти любой уровень без отмен хода', target: 1, reward: 40, val: s => s.stats.noUndoWins },
+        { id: 'speed_run', icon: '⚡', title: 'Скоростная доставка', desc: 'Пройти уровень менее чем за 25 секунд', target: 1, reward: 45, val: s => s.stats.fastWins },
+        { id: 'collector_5', icon: '🛍️', title: 'Коллекционер', desc: 'Приобрести 5 предметов в магазине', target: 5, reward: 60, val: s => Math.max(0, s.ownedItems.length - 5) },
+        { id: 'architect_1', icon: '🏗️', title: 'Архитектор', desc: 'Улучшить любой объект на станции', target: 1, reward: 40, val: s => getTotalStationLevel(s) },
+        { id: 'station_6', icon: '🛰️', title: 'Станция мечты', desc: 'Выполнить 6 улучшений объектов станции', target: 6, reward: 110, val: s => getTotalStationLevel(s) },
+        { id: 'persistent', icon: '🔁', title: 'Настойчивый', desc: 'Пройти уже завершённый уровень повторно', target: 1, reward: 35, val: s => s.stats.replaysCompleted },
+        { id: 'stars_10', icon: '⭐', title: 'Мастер сортировки', desc: 'Получить 3 звезды на 10 уровнях', target: 10, reward: 90, val: s => Object.values(s.levelStars).filter(x => x >= 3).length },
+        { id: 'mode_hero', icon: '⏱️', title: 'Хранитель времени', desc: 'Выиграть в Ежедневном, Таймерном или Бесконечном режиме', target: 1, reward: 55, val: s => (s.modes.dailyCompletedDates.length + s.modes.timedWins + s.modes.endlessTotal) }
+      ];
+
+      const STORAGE_KEY = 'moon_mail_save_v1';
+
+      // === 6. SAVE DATA & SAFE MIGRATION ===
+      function getDefaultStationUpgrades() {
+        const obj = {};
+        STATION_UPGRADES.forEach(u => { obj[u.id] = 0; });
+        return obj;
+      }
+
+      function getDefaultSave() {
+        return {
+          version: 3.2,
+          unlockedLevel: 1,
+          lastLevel: 1,
+          bestMoves: {},
+          completedLevels: {},
+          levelStars: {},
+          coins: 0,
+          totalCoinsEarned: 0,
+          soundEnabled: true,
+          musicEnabled: true,
+          station: { hub: 0, workshop: 0, observatory: 0 },
+          stationUpgrades: getDefaultStationUpgrades(),
+          ownedItems: ['tube-classic', 'parcel-classic', 'robot-classic', 'bg-classic', 'fx-stars'],
+          equipped: {
+            tubes: 'tube-classic',
+            parcels: 'parcel-classic',
+            robot: 'robot-classic',
+            bg: 'bg-classic',
+            fx: 'fx-stars'
+          },
+          achievements: [],
+          stats: {
+            totalMoves: 0,
+            totalUndos: 0,
+            playTimeSec: 0,
+            noUndoWins: 0,
+            fastWins: 0,
+            replaysCompleted: 0
+          },
+          modes: {
+            dailyCompletedDates: [],
+            dailyBestMoves: {},
+            timedBestSec: null,
+            timedWins: 0,
+            endlessBestStreak: 0,
+            endlessTotal: 0
+          }
+        };
+      }
+
+      let saveData = getDefaultSave();
+
+      function syncLegacyStationSummary() {
+        const upg = saveData.stationUpgrades;
+        saveData.station = {
+          hub: Math.min(4, (upg.hub_sorter || 0) + (upg.hub_tubes || 0) + (upg.hub_beacon || 0)),
+          workshop: Math.min(4, (upg.ws_chassis || 0) + (upg.ws_antenna || 0) + (upg.ws_bench || 0)),
+          observatory: Math.min(4, (upg.obs_scope || 0) + (upg.obs_dome || 0))
+        };
+      }
+
+      function loadSave() {
+        const def = getDefaultSave();
+        try {
+          const raw = localStorage.getItem(STORAGE_KEY);
+          if (!raw) { saveData = def; return; }
+          const p = JSON.parse(raw);
+          if (!p || typeof p !== 'object') { saveData = def; return; }
+
+          saveData.unlockedLevel = typeof p.unlockedLevel === 'number'
+            ? Math.max(1, Math.min(LEVELS.length, Math.floor(p.unlockedLevel))) : 1;
+          saveData.lastLevel = typeof p.lastLevel === 'number'
+            ? Math.max(1, Math.min(saveData.unlockedLevel, Math.floor(p.lastLevel))) : 1;
+          saveData.bestMoves = (p.bestMoves && typeof p.bestMoves === 'object') ? p.bestMoves : {};
+          saveData.soundEnabled = typeof p.soundEnabled === 'boolean' ? p.soundEnabled : true;
+          saveData.musicEnabled = typeof p.musicEnabled === 'boolean' ? p.musicEnabled : true;
+
+          if (p.completedLevels && typeof p.completedLevels === 'object') {
+            saveData.completedLevels = p.completedLevels;
+          } else {
+            Object.keys(saveData.bestMoves).forEach(k => {
+              if (saveData.bestMoves[k] > 0) saveData.completedLevels[k] = true;
+            });
+          }
+
+          if (p.levelStars && typeof p.levelStars === 'object') {
+            saveData.levelStars = p.levelStars;
+          } else {
+            Object.keys(saveData.completedLevels).forEach(k => {
+              if (saveData.completedLevels[k]) saveData.levelStars[k] = 3;
+            });
+          }
+
+          if (typeof p.coins === 'number' && !Number.isNaN(p.coins)) {
+            saveData.coins = Math.max(0, Math.floor(p.coins));
+            saveData.totalCoinsEarned = typeof p.totalCoinsEarned === 'number'
+              ? Math.max(saveData.coins, p.totalCoinsEarned) : saveData.coins;
+          } else {
+            const migratedDone = Object.keys(saveData.completedLevels).length;
+            if (migratedDone > 0) {
+              const bonus = migratedDone * 45;
+              saveData.coins = bonus;
+              saveData.totalCoinsEarned = bonus;
+            }
+          }
+
+          saveData.stationUpgrades = getDefaultStationUpgrades();
+          if (p.stationUpgrades && typeof p.stationUpgrades === 'object') {
+            STATION_UPGRADES.forEach(u => {
+              const v = Number(p.stationUpgrades[u.id]);
+              if (!Number.isNaN(v)) saveData.stationUpgrades[u.id] = Math.max(0, Math.min(u.maxLevel, Math.floor(v)));
+            });
+          } else if (p.station && typeof p.station === 'object') {
+            const oldHub = Math.max(0, Math.min(4, Number(p.station.hub) || 0));
+            const oldWs = Math.max(0, Math.min(4, Number(p.station.workshop) || 0));
+            const oldObs = Math.max(0, Math.min(4, Number(p.station.observatory) || 0));
+            saveData.stationUpgrades.hub_sorter = Math.min(3, oldHub);
+            if (oldHub >= 4) saveData.stationUpgrades.hub_tubes = 1;
+            saveData.stationUpgrades.ws_chassis = Math.min(3, oldWs);
+            if (oldWs >= 4) saveData.stationUpgrades.ws_antenna = 1;
+            saveData.stationUpgrades.obs_scope = Math.min(3, oldObs);
+            if (oldObs >= 4) saveData.stationUpgrades.obs_dome = 1;
+          }
+          syncLegacyStationSummary();
+
+          if (Array.isArray(p.ownedItems)) {
+            saveData.ownedItems = Array.from(new Set([...def.ownedItems, ...p.ownedItems]));
+          }
+          if (p.equipped && typeof p.equipped === 'object') {
+            saveData.equipped = { ...def.equipped, ...p.equipped };
+          }
+          if (Array.isArray(p.achievements)) saveData.achievements = p.achievements;
+          if (p.stats && typeof p.stats === 'object') saveData.stats = { ...def.stats, ...p.stats };
+          if (p.modes && typeof p.modes === 'object') {
+            saveData.modes = {
+              ...def.modes,
+              ...p.modes,
+              dailyCompletedDates: Array.isArray(p.modes.dailyCompletedDates) ? p.modes.dailyCompletedDates : [],
+              dailyBestMoves: (p.modes.dailyBestMoves && typeof p.modes.dailyBestMoves === 'object') ? p.modes.dailyBestMoves : {}
+            };
+          }
+
+          saveData.version = 3.2;
+          persistSave();
+        } catch (_) {
+          saveData = def;
+        }
+      }
+
+      function persistSave() {
+        try { localStorage.setItem(STORAGE_KEY, JSON.stringify(saveData)); } catch (_) {}
+      }
+
+      // === 7. ORIGINAL PROCEDURAL AUDIO ENGINE (AUTO-START ON FIRST GESTURE + iOS SAFARI SAFE) ===
+      const MUSIC_TARGET_GAIN = 0.22;
+      const UNLOCK_EVENTS = ['pointerdown', 'touchstart', 'touchend', 'click', 'keydown'];
+
+      const AudioEngine = {
+        ctx: null,
+        masterComp: null,
+        musicGain: null,
+        sfxGain: null,
+        delayNode: null,
+        noiseBuffer: null,
+        iosHardwareUnlocked: false,
+        unlockListenersAttached: false,
+        unlockInProgress: false,
+        musicTimer: null,
+        stepIndex: 0,
+        nextNoteTime: 0,
+        lastSfxAt: {},
+
+        init() {
+          if (this.ctx) return this.ctx;
+          const Ctx = window.AudioContext || window.webkitAudioContext;
+          if (!Ctx) return null;
+
+          let ctx;
+          try {
+            ctx = new Ctx();
+          } catch (_) {
+            return null;
+          }
+
+          const comp = ctx.createDynamicsCompressor();
+          comp.threshold.setValueAtTime(-16, ctx.currentTime);
+          comp.knee.setValueAtTime(18, ctx.currentTime);
+          comp.ratio.setValueAtTime(3, ctx.currentTime);
+          comp.attack.setValueAtTime(0.01, ctx.currentTime);
+          comp.release.setValueAtTime(0.25, ctx.currentTime);
+          comp.connect(ctx.destination);
+
+          const musicGain = ctx.createGain();
+          musicGain.gain.setValueAtTime(saveData.musicEnabled ? MUSIC_TARGET_GAIN : 0.0001, ctx.currentTime);
+          musicGain.connect(comp);
+
+          const sfxGain = ctx.createGain();
+          sfxGain.gain.setValueAtTime(saveData.soundEnabled ? 0.85 : 0.0001, ctx.currentTime);
+          sfxGain.connect(comp);
+
+          const delay = ctx.createDelay(1.0);
+          delay.delayTime.setValueAtTime(0.357, ctx.currentTime);
+          const fb = ctx.createGain();
+          fb.gain.setValueAtTime(0.32, ctx.currentTime);
+          const dFilter = ctx.createBiquadFilter();
+          dFilter.type = 'lowpass';
+          dFilter.frequency.setValueAtTime(2200, ctx.currentTime);
+
+          delay.connect(dFilter);
+          dFilter.connect(fb);
+          fb.connect(delay);
+          dFilter.connect(musicGain);
+
+          const bufLen = Math.floor(ctx.sampleRate * 0.6);
+          const nBuf = ctx.createBuffer(1, bufLen, ctx.sampleRate);
+          const ch = nBuf.getChannelData(0);
+          for (let i = 0; i < bufLen; i++) ch[i] = Math.random() * 2 - 1;
+
+          this.ctx = ctx;
+          this.masterComp = comp;
+          this.musicGain = musicGain;
+          this.sfxGain = sfxGain;
+          this.delayNode = delay;
+          this.noiseBuffer = nBuf;
+
+          ctx.onstatechange = () => {
+            if (!this.ctx) return;
+            if (this.ctx.state === 'running') {
+              this.detachUnlockListeners();
+              this.syncGains();
+              if (saveData.musicEnabled && !document.hidden && !this.musicTimer) {
+                this.startMusicLoop();
+              }
+            }
+          };
+
+          return ctx;
+        },
+
+        attachUnlockListeners() {
+          if (this.unlockListenersAttached) return;
+          this.unlockListenersAttached = true;
+          this._onGesture = () => {
+            this.unlockAndStart();
+          };
+          UNLOCK_EVENTS.forEach(evt => {
+            window.addEventListener(evt, this._onGesture, { capture: true, passive: true });
+          });
+        },
+
+        detachUnlockListeners() {
+          if (!this.unlockListenersAttached || !this._onGesture) return;
+          this.unlockListenersAttached = false;
+          UNLOCK_EVENTS.forEach(evt => {
+            window.removeEventListener(evt, this._onGesture, { capture: true });
+          });
+        },
+
+        unlockAndStart() {
+          const ctx = this.init();
+          if (!ctx) return;
+
+          // Play silent 1-sample buffer synchronously inside gesture for iOS Safari WebKit
+          if (!this.iosHardwareUnlocked) {
+            try {
+              const b = ctx.createBuffer(1, 1, 22050);
+              const src = ctx.createBufferSource();
+              src.buffer = b;
+              src.connect(ctx.destination);
+              src.start(0);
+              if (ctx.state === 'running') this.iosHardwareUnlocked = true;
+            } catch (_) {}
+          }
+
+          const finishUnlock = () => {
+            if (!this.ctx || this.ctx.state !== 'running') return;
+            this.iosHardwareUnlocked = true;
+            this.detachUnlockListeners();
+            this.syncGains();
+            if (saveData.musicEnabled && !document.hidden && !this.musicTimer) {
+              this.startMusicLoop();
+            }
+          };
+
+          if (ctx.state === 'running') {
+            finishUnlock();
+            return;
+          }
+
+          if (!this.unlockInProgress) {
+            this.unlockInProgress = true;
+            try {
+              const res = ctx.resume();
+              if (res && typeof res.then === 'function') {
+                res.then(() => {
+                  this.unlockInProgress = false;
+                  finishUnlock();
+                }).catch(() => {
+                  this.unlockInProgress = false;
+                });
+              } else {
+                this.unlockInProgress = false;
+                finishUnlock();
+              }
+            } catch (_) {
+              this.unlockInProgress = false;
+            }
+          }
+        },
+
+        syncGains() {
+          if (!this.ctx) return;
+          const now = this.ctx.currentTime;
+          const mTarget = (saveData.musicEnabled && !document.hidden) ? MUSIC_TARGET_GAIN : 0.0001;
+          const sTarget = saveData.soundEnabled ? 0.85 : 0.0001;
+          this.musicGain.gain.cancelScheduledValues(now);
+          this.musicGain.gain.setTargetAtTime(mTarget, now, 0.08);
+          this.sfxGain.gain.cancelScheduledValues(now);
+          this.sfxGain.gain.setTargetAtTime(sTarget, now, 0.02);
+        },
+
+        canPlaySfx(tag, cooldownMs = 55) {
+          if (!saveData.soundEnabled) return false;
+          const nowMs = performance.now();
+          if (this.lastSfxAt[tag] && (nowMs - this.lastSfxAt[tag]) < cooldownMs) return false;
+          this.lastSfxAt[tag] = nowMs;
+          return true;
+        },
+
+        playVoice({ freq, endFreq = null, time = null, attack = 0.015, duration = 0.25, type = 'sine', vol = 0.12, bus = 'sfx', filterHz = null, sendDelay = 0 }) {
+          const ctx = this.ctx;
+          if (!ctx || ctx.state !== 'running') return;
+          const t = time ?? ctx.currentTime;
+          const osc = ctx.createOscillator();
+          const gain = ctx.createGain();
+
+          osc.type = type;
+          osc.frequency.setValueAtTime(freq, t);
+          if (endFreq !== null) {
+            osc.frequency.exponentialRampToValueAtTime(Math.max(20, endFreq), t + duration);
+          }
+
+          gain.gain.setValueAtTime(0.0001, t);
+          gain.gain.linearRampToValueAtTime(vol, t + Math.min(attack, duration * 0.45));
+          gain.gain.exponentialRampToValueAtTime(0.0001, t + duration);
+
+          let outNode = osc;
+          if (filterHz) {
+            const flt = ctx.createBiquadFilter();
+            flt.type = 'lowpass';
+            flt.frequency.setValueAtTime(filterHz, t);
+            osc.connect(flt);
+            outNode = flt;
+          }
+          outNode.connect(gain);
+
+          const dest = bus === 'music' ? this.musicGain : this.sfxGain;
+          gain.connect(dest);
+          if (sendDelay > 0 && this.delayNode) {
+            const send = ctx.createGain();
+            send.gain.setValueAtTime(sendDelay, t);
+            gain.connect(send);
+            send.connect(this.delayNode);
+          }
+
+          osc.start(t);
+          osc.stop(t + duration + 0.03);
+        },
+
+        playFilteredNoise({ time = null, duration = 0.14, freq = 1400, q = 1.2, vol = 0.05, bus = 'sfx' }) {
+          const ctx = this.ctx;
+          if (!ctx || ctx.state !== 'running' || !this.noiseBuffer) return;
+          const t = time ?? ctx.currentTime;
+          const src = ctx.createBufferSource();
+          src.buffer = this.noiseBuffer;
+
+          const flt = ctx.createBiquadFilter();
+          flt.type = 'bandpass';
+          flt.frequency.setValueAtTime(freq, t);
+          flt.Q.setValueAtTime(q, t);
+
+          const gain = ctx.createGain();
+          gain.gain.setValueAtTime(0.0001, t);
+          gain.gain.linearRampToValueAtTime(vol, t + 0.02);
+          gain.gain.exponentialRampToValueAtTime(0.0001, t + duration);
+
+          src.connect(flt);
+          flt.connect(gain);
+          gain.connect(bus === 'music' ? this.musicGain : this.sfxGain);
+          src.start(t);
+          src.stop(t + duration + 0.02);
+        },
+
+        CHORDS: [
+          { bass: 87.31, pad: [174.61, 220.00, 261.63, 329.63] },
+          { bass: 73.42, pad: [146.83, 220.00, 261.63, 329.63] },
+          { bass: 116.54, pad: [174.61, 233.08, 293.66, 349.23] },
+          { bass: 65.41, pad: [196.00, 261.63, 293.66, 329.63] }
+        ],
+        MELODY: [
+          523.25, null, null, 659.25, null, 587.33, null, null,
+          440.00, null, null, null, 523.25, null, null, null,
+          659.25, null, null, 587.33, null, 523.25, null, 440.00,
+          392.00, null, null, null, null, null, 440.00, null,
+          587.33, null, null, 698.46, null, 659.25, null, null,
+          523.25, null, null, 440.00, null, null, null, null,
+          587.33, null, 523.25, null, 440.00, null, 392.00, null,
+          440.00, null, null, null, null, null, null, null
+        ],
+        STARS: { 6: 1318.51, 20: 1567.98, 38: 1396.91, 52: 1760.00, 60: 1174.66 },
+
+        scheduleMusicStep(step, time) {
+          if (!saveData.musicEnabled || document.hidden || !this.ctx || this.ctx.state !== 'running') return;
+
+          const eighthSec = 60 / 84 / 2;
+          const chordIdx = Math.floor(step / 16) % this.CHORDS.length;
+          const localStep = step % 16;
+          const chord = this.CHORDS[chordIdx];
+
+          if (localStep === 0) {
+            const padDur = eighthSec * 16.5;
+            chord.pad.forEach((f, idx) => {
+              this.playVoice({
+                freq: f, time, attack: 0.9, duration: padDur,
+                type: idx % 2 === 0 ? 'triangle' : 'sine',
+                vol: 0.065, bus: 'music', filterHz: 920
+              });
+            });
+          }
+
+          if (localStep === 0 || localStep === 8 || localStep === 12) {
+            const bassVol = localStep === 0 ? 0.14 : 0.09;
+            const bassDur = localStep === 0 ? eighthSec * 7.2 : eighthSec * 3.8;
+            this.playVoice({ freq: chord.bass, time, attack: 0.06, duration: bassDur, type: 'sine', vol: bassVol, bus: 'music' });
+            this.playVoice({ freq: chord.bass * 2, time, attack: 0.07, duration: bassDur * 0.85, type: 'triangle', vol: bassVol * 0.25, bus: 'music', filterHz: 320 });
+          }
+
+          const melFreq = this.MELODY[step % 64];
+          if (melFreq) {
+            this.playVoice({ freq: melFreq, time, attack: 0.025, duration: eighthSec * 2.6, type: 'sine', vol: 0.095, bus: 'music', sendDelay: 0.35 });
+            this.playVoice({ freq: melFreq * 2, time, attack: 0.02, duration: eighthSec * 1.1, type: 'triangle', vol: 0.022, bus: 'music', filterHz: 1800 });
+          }
+
+          if (step % 2 === 0) {
+            const arpNotes = chord.pad;
+            const arpFreq = arpNotes[(step / 2) % arpNotes.length] * 2;
+            this.playVoice({ freq: arpFreq, time, attack: 0.01, duration: 0.16, type: 'sine', vol: 0.028, bus: 'music', sendDelay: 0.22 });
+          }
+          if (step % 4 === 2) {
+            this.playFilteredNoise({ time, duration: 0.07, freq: 2600, q: 2.2, vol: 0.016, bus: 'music' });
+          }
+
+          const starFreq = this.STARS[step % 64];
+          if (starFreq) {
+            this.playVoice({ freq: starFreq, time, attack: 0.012, duration: 1.15, type: 'sine', vol: 0.042, bus: 'music', sendDelay: 0.5 });
+          }
+        },
+
+        pumpMusicQueue() {
+          if (!this.ctx || this.ctx.state !== 'running' || !saveData.musicEnabled || document.hidden) return;
+          const eighthSec = 60 / 84 / 2;
+          const horizon = this.ctx.currentTime + 0.28;
+          if (this.nextNoteTime < this.ctx.currentTime - 0.4) {
+            this.nextNoteTime = this.ctx.currentTime + 0.04;
+          }
+          while (this.nextNoteTime < horizon) {
+            this.scheduleMusicStep(this.stepIndex, this.nextNoteTime);
+            this.nextNoteTime += eighthSec;
+            this.stepIndex = (this.stepIndex + 1) % 64;
+          }
+        },
+
+        startMusicLoop() {
+          if (!this.ctx || !saveData.musicEnabled || this.musicTimer || document.hidden) return;
+          if (this.ctx.state !== 'running') return;
+          this.syncGains();
+          this.nextNoteTime = this.ctx.currentTime + 0.04;
+          this.pumpMusicQueue();
+          this.musicTimer = setInterval(() => this.pumpMusicQueue(), 80);
+        },
+
+        stopMusicLoop() {
+          if (this.musicTimer) {
+            clearInterval(this.musicTimer);
+            this.musicTimer = null;
+          }
+          this.syncGains();
+        }
+      };
+
+      const sfx = {
+        click: () => {
+          AudioEngine.unlockAndStart();
+          if (!AudioEngine.canPlaySfx('click', 60)) return;
+          AudioEngine.playVoice({ freq: 660, endFreq: 880, attack: 0.006, duration: 0.065, type: 'sine', vol: 0.07 });
+        },
+        select: () => {
+          AudioEngine.unlockAndStart();
+          if (!AudioEngine.canPlaySfx('select', 55)) return;
+          AudioEngine.playVoice({ freq: 523.25, endFreq: 659.25, attack: 0.008, duration: 0.11, type: 'sine', vol: 0.095 });
+          AudioEngine.playVoice({ freq: 1046.5, attack: 0.008, duration: 0.09, type: 'triangle', vol: 0.03, filterHz: 2400 });
+        },
+        move: () => {
+          AudioEngine.unlockAndStart();
+          if (!AudioEngine.canPlaySfx('move', 70)) return;
+          AudioEngine.playFilteredNoise({ duration: 0.14, freq: 1100, q: 1.1, vol: 0.055 });
+          AudioEngine.playVoice({ freq: 392, endFreq: 523.25, attack: 0.015, duration: 0.14, type: 'sine', vol: 0.045 });
+        },
+        place: () => {
+          AudioEngine.unlockAndStart();
+          if (!AudioEngine.canPlaySfx('place', 55) || !AudioEngine.ctx) return;
+          const t = AudioEngine.ctx.currentTime;
+          AudioEngine.playVoice({ freq: 440, time: t, attack: 0.008, duration: 0.12, type: 'triangle', vol: 0.11, filterHz: 2200 });
+          AudioEngine.playVoice({ freq: 659.25, time: t + 0.045, attack: 0.008, duration: 0.16, type: 'sine', vol: 0.09 });
+        },
+        seal: () => {
+          AudioEngine.unlockAndStart();
+          if (!AudioEngine.canPlaySfx('seal', 80) || !AudioEngine.ctx) return;
+          const t = AudioEngine.ctx.currentTime;
+          [587.33, 739.99, 880.00, 1174.66].forEach((f, idx) => {
+            AudioEngine.playVoice({ freq: f, time: t + idx * 0.05, attack: 0.01, duration: 0.28, type: 'sine', vol: 0.085 });
+          });
+        },
+        invalid: () => {
+          AudioEngine.unlockAndStart();
+          if (!AudioEngine.canPlaySfx('invalid', 140) || !AudioEngine.ctx) return;
+          const t = AudioEngine.ctx.currentTime;
+          AudioEngine.playVoice({ freq: 210, endFreq: 145, time: t, attack: 0.01, duration: 0.14, type: 'triangle', vol: 0.11, filterHz: 520 });
+          AudioEngine.playVoice({ freq: 165, endFreq: 120, time: t + 0.07, attack: 0.01, duration: 0.13, type: 'triangle', vol: 0.09, filterHz: 460 });
+        },
+        undo: () => {
+          AudioEngine.unlockAndStart();
+          if (!AudioEngine.canPlaySfx('undo', 65)) return;
+          AudioEngine.playVoice({ freq: 480, endFreq: 310, attack: 0.008, duration: 0.13, type: 'triangle', vol: 0.085, filterHz: 1600 });
+        },
+        coin: () => {
+          AudioEngine.unlockAndStart();
+          if (!AudioEngine.canPlaySfx('coin', 90) || !AudioEngine.ctx) return;
+          const t = AudioEngine.ctx.currentTime;
+          AudioEngine.playVoice({ freq: 987.77, time: t, attack: 0.008, duration: 0.15, type: 'sine', vol: 0.085 });
+          AudioEngine.playVoice({ freq: 1318.51, time: t + 0.055, attack: 0.008, duration: 0.22, type: 'sine', vol: 0.09 });
+          AudioEngine.playVoice({ freq: 1975.53, time: t + 0.11, attack: 0.008, duration: 0.26, type: 'sine', vol: 0.045 });
+        },
+        upgrade: () => {
+          AudioEngine.unlockAndStart();
+          if (!AudioEngine.canPlaySfx('upgrade', 120) || !AudioEngine.ctx) return;
+          const t = AudioEngine.ctx.currentTime;
+          [440, 554.37, 659.25, 880].forEach((f, idx) => {
+            AudioEngine.playVoice({ freq: f, time: t + idx * 0.055, attack: 0.012, duration: 0.32, type: idx % 2 === 0 ? 'triangle' : 'sine', vol: 0.095, filterHz: 2600 });
+          });
+        },
+        win: () => {
+          AudioEngine.unlockAndStart();
+          if (!AudioEngine.canPlaySfx('win', 250) || !AudioEngine.ctx) return;
+          const t = AudioEngine.ctx.currentTime;
+          [523.25, 659.25, 783.99, 987.77, 1046.50, 1318.51].forEach((f, idx) => {
+            AudioEngine.playVoice({ freq: f, time: t + idx * 0.075, attack: 0.015, duration: 0.42, type: idx % 2 === 0 ? 'triangle' : 'sine', vol: 0.105, filterHz: 2800 });
+          });
+        }
+      };
+
+      function handleAppVisibility(isHidden) {
+        if (!AudioEngine.ctx) return;
+        if (isHidden) {
+          AudioEngine.stopMusicLoop();
+          if (AudioEngine.ctx.state === 'running') {
+            setTimeout(() => {
+              if (document.hidden && AudioEngine.ctx && AudioEngine.ctx.state === 'running') {
+                AudioEngine.ctx.suspend().catch(() => {});
+              }
+            }, 180);
+          }
+        } else {
+          if (AudioEngine.ctx.state !== 'running') {
+            AudioEngine.ctx.resume().then(() => {
+              AudioEngine.syncGains();
+              if (saveData.musicEnabled && !document.hidden) AudioEngine.startMusicLoop();
+            }).catch(() => {});
+          } else {
+            AudioEngine.syncGains();
+            if (saveData.musicEnabled && !document.hidden) AudioEngine.startMusicLoop();
+          }
+        }
+      }
+
+      document.addEventListener('visibilitychange', () => handleAppVisibility(document.hidden));
+      window.addEventListener('pagehide', () => handleAppVisibility(true));
+      window.addEventListener('pageshow', () => handleAppVisibility(document.hidden));
+
+      document.addEventListener('click', e => {
+        const btn = e.target.closest('button');
+        if (!btn || btn.disabled) return;
+        if (btn.classList.contains('audio-btn')) return;
+        if (['undoBtn', 'restartBtn'].includes(btn.id)) return;
+        sfx.click();
+      });
+
+      // === 8. ROBOT SVG & EQUIPPED SKINS ===
+      function getRobotPalette(skinId) {
+        switch (skinId) {
+          case 'robot-captain': return { body1: '#fff2b2', body2: '#f3b74b', ear: '#ffd970', eye: '#7be3ff', badge: '#ff6b8b' };
+          case 'robot-pink': return { body1: '#ffe0f0', body2: '#f79fd0', ear: '#ff75b5', eye: '#a5f8e6', badge: '#8b6cff' };
+          case 'robot-cyber': return { body1: '#49507a', body2: '#25294a', ear: '#7ef7d4', eye: '#7ef7d4', badge: '#ff8ec7' };
+          default: return { body1: '#f3efff', body2: '#c9befa', ear: '#9f85f7', eye: '#7be3ff', badge: '#ff8ec7' };
+        }
+      }
+
+      function renderRobotSvg(skinId, mood = 'happy', withArms = true, customWorkshop = null) {
+        const p = getRobotPalette(skinId || saveData.equipped.robot);
+        const uid = Math.random().toString(36).slice(2, 7);
+        const chassisLvl = customWorkshop ? customWorkshop.chassis : (saveData.stationUpgrades.ws_chassis || 0);
+        const antLvl = customWorkshop ? customWorkshop.antenna : (saveData.stationUpgrades.ws_antenna || 0);
+
+        const eyes = mood === 'cheer'
+          ? `<path d="M43 50 Q48 42 53 50" fill="none" stroke="${p.eye}" stroke-width="3.5" stroke-linecap="round"/>
+             <path d="M67 50 Q72 42 77 50" fill="none" stroke="${p.eye}" stroke-width="3.5" stroke-linecap="round"/>`
+          : `<path d="M44 50 Q48 44 52 50" fill="none" stroke="${p.eye}" stroke-width="3.5" stroke-linecap="round"/>
+             <path d="M68 50 Q72 44 76 50" fill="none" stroke="${p.eye}" stroke-width="3.5" stroke-linecap="round"/>`;
+
+        const visorFrame = chassisLvl >= 2 ? `<rect x="33" y="35" width="54" height="30" rx="14" fill="none" stroke="${p.eye}" stroke-width="1.6" opacity="0.75"/>` : '';
+        const shoulders = chassisLvl >= 1
+          ? `<rect x="27" y="75" width="12" height="10" rx="4" fill="${p.ear}" stroke="#fff" stroke-width="1" opacity="0.9"/>
+             <rect x="81" y="75" width="12" height="10" rx="4" fill="${p.ear}" stroke="#fff" stroke-width="1" opacity="0.9"/>` : '';
+        const goldTrim = chassisLvl >= 3 ? `<rect x="34" y="76" width="52" height="30" rx="14" fill="none" stroke="#ffd970" stroke-width="2.2"/>` : '';
+
+        let antennaSvg = `<line x1="60" y1="14" x2="60" y2="27" stroke="${p.ear}" stroke-width="4" stroke-linecap="round"/>
+                          <circle cx="60" cy="12" r="5.5" fill="${p.badge}"/>`;
+        if (antLvl === 1) {
+          antennaSvg = `<line x1="60" y1="13" x2="60" y2="27" stroke="${p.ear}" stroke-width="4" stroke-linecap="round"/>
+                        <ellipse cx="60" cy="18" rx="9" ry="3" fill="none" stroke="${p.eye}" stroke-width="1.8"/>
+                        <circle cx="60" cy="11" r="6" fill="${p.badge}"/>`;
+        } else if (antLvl === 2) {
+          antennaSvg = `<line x1="48" y1="15" x2="53" y2="27" stroke="${p.ear}" stroke-width="3.2" stroke-linecap="round"/>
+                        <line x1="72" y1="15" x2="67" y2="27" stroke="${p.ear}" stroke-width="3.2" stroke-linecap="round"/>
+                        <circle cx="48" cy="13" r="4.2" fill="${p.eye}"/><circle cx="72" cy="13" r="4.2" fill="${p.badge}"/>`;
+        } else if (antLvl >= 3) {
+          antennaSvg = `<circle cx="60" cy="11" r="10" fill="${p.eye}" opacity="0.28"/>
+                        <line x1="60" y1="11" x2="60" y2="27" stroke="#ffd970" stroke-width="4" stroke-linecap="round"/>
+                        <ellipse cx="60" cy="17" rx="11" ry="3.5" fill="none" stroke="#ffd970" stroke-width="1.8"/>
+                        <circle cx="60" cy="10" r="5.5" fill="#ffd970" stroke="${p.badge}" stroke-width="2"/>`;
+        }
+
+        const arms = !withArms ? '' : (mood === 'cheer'
+          ? `<path d="M34 84 Q18 70 20 54" fill="none" stroke="${p.body2}" stroke-width="7" stroke-linecap="round"/>
+             <path d="M86 84 Q102 70 100 54" fill="none" stroke="${p.body2}" stroke-width="7" stroke-linecap="round"/>`
+          : `<path d="M34 84 Q20 78 18 66" fill="none" stroke="${p.body2}" stroke-width="7" stroke-linecap="round"/><circle cx="18" cy="64" r="5" fill="${p.eye}"/>
+             <path d="M86 84 Q100 90 101 98" fill="none" stroke="${p.body2}" stroke-width="7" stroke-linecap="round"/><circle cx="101" cy="99" r="5" fill="${p.eye}"/>`);
+
+        return `<svg viewBox="0 0 120 120" width="100%" height="100%">
+          <defs><linearGradient id="rb_${uid}" x1="0" y1="0" x2="1" y2="1"><stop offset="0%" stop-color="${p.body1}"/><stop offset="100%" stop-color="${p.body2}"/></linearGradient></defs>
+          ${antennaSvg}
+          <rect x="20" y="42" width="10" height="20" rx="5" fill="${p.ear}"/><rect x="90" y="42" width="10" height="20" rx="5" fill="${p.ear}"/>
+          <rect x="26" y="26" width="68" height="48" rx="22" fill="url(#rb_${uid})"/><rect x="34" y="36" width="52" height="28" rx="13" fill="#18153d"/>
+          ${visorFrame}${eyes}
+          <circle cx="42" cy="56" r="3" fill="${p.badge}" opacity="0.7"/><circle cx="78" cy="56" r="3" fill="${p.badge}" opacity="0.7"/>
+          <rect x="34" y="76" width="52" height="30" rx="14" fill="url(#rb_${uid})"/>${goldTrim}${shoulders}
+          <rect x="46" y="83" width="28" height="17" rx="4" fill="${p.badge}"/>
+          <path d="M47 84 L60 93 L73 84" fill="none" stroke="#fff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+          ${arms}
+        </svg>`;
+      }
+
+      function applyEquippedVisuals() {
+        document.body.classList.remove('bg-nebula', 'bg-aurora', 'bg-sunset');
+        if (saveData.equipped.bg !== 'bg-classic') document.body.classList.add(saveData.equipped.bg);
+
+        const fxLayer = document.getElementById('fxLayer');
+        fxLayer.innerHTML = '';
+        const fx = saveData.equipped.fx;
+        if (fx === 'fx-meteors') {
+          for (let i = 0; i < 4; i++) {
+            const m = document.createElement('div');
+            m.className = 'fx-meteor';
+            m.style.left = (25 + i * 22) + '%'; m.style.top = (8 + i * 16) + '%';
+            m.style.setProperty('--mdur', (5 + i * 1.4) + 's'); m.style.setProperty('--mdelay', (i * 1.6) + 's');
+            fxLayer.appendChild(m);
+          }
+        } else if (fx === 'fx-dust') {
+          const dustCount = window.innerWidth <= 600 ? 12 : 20;
+          for (let i = 0; i < dustCount; i++) {
+            const d = document.createElement('div');
+            d.className = 'fx-dust';
+            const sz = (3 + Math.random() * 5).toFixed(1);
+            d.style.width = sz + 'px'; d.style.height = sz + 'px';
+            d.style.left = (Math.random() * 100) + '%'; d.style.top = (Math.random() * 100) + '%';
+            d.style.setProperty('--ddur', (6 + Math.random() * 6) + 's');
+            fxLayer.appendChild(d);
+          }
+        } else if (fx === 'fx-aurora') {
+          const r = document.createElement('div'); r.className = 'fx-aurora-ribbon'; fxLayer.appendChild(r);
+        }
+
+        const board = document.getElementById('tubesBoard');
+        Array.from(board.classList).forEach(cls => { if (cls.startsWith('skin-')) board.classList.remove(cls); });
+        if (saveData.equipped.tubes !== 'tube-classic') board.classList.add('skin-' + saveData.equipped.tubes);
+        if (saveData.equipped.parcels !== 'parcel-classic') board.classList.add('skin-' + saveData.equipped.parcels);
+
+        document.getElementById('hubMascot').innerHTML = renderRobotSvg(saveData.equipped.robot, 'happy', true);
+        document.getElementById('hudMiniBot').innerHTML = renderRobotSvg(saveData.equipped.robot, 'happy', false);
+        document.getElementById('winMascot').innerHTML = renderRobotSvg(saveData.equipped.robot, 'cheer', true);
+      }
+
+      // === 9. SOLVABLE PUZZLE GENERATOR ===
+      function createRng(seed) {
+        let s = seed >>> 0;
+        return () => { s = (s * 1664525 + 1013904223) >>> 0; return s / 4294967296; };
+      }
+      function cloneTubes(arr) { return arr.map(t => t.slice()); }
+      function isTubeCompleted(tube) { return tube.length === TUBE_CAPACITY && tube.every(x => x === tube[0]); }
+      function isBoardSolved(state) { return state.every(t => t.length === 0 || isTubeCompleted(t)); }
+      function isMonoTube(tube) { return tube.length > 0 && tube.every(x => x === tube[0]); }
+
+      function canMoveOnState(state, fromIdx, toIdx) {
+        if (fromIdx === toIdx) return false;
+        const src = state[fromIdx], dst = state[toIdx];
+        if (!src || !dst || src.length === 0 || dst.length >= TUBE_CAPACITY) return false;
+        return dst.length === 0 || dst[dst.length - 1] === src[src.length - 1];
+      }
+
+      function verifySolution(initialState, solutionSteps) {
+        const sim = cloneTubes(initialState);
+        for (const step of solutionSteps) {
+          if (!canMoveOnState(sim, step.from, step.to)) return false;
+          sim[step.to].push(sim[step.from].pop());
+        }
+        return isBoardSolved(sim);
+      }
+
+      function evaluatePuzzleComplexity(state, solution, types) {
+        let mixedCount = 0, transitions = 0, obviousPairs = 0, monoStacksOf3 = 0;
+        const typeLocations = Array.from({ length: types }, () => new Set());
+        const topColors = [];
+
+        state.forEach((t, idx) => {
+          if (t.length === 0) return;
+          if (!isMonoTube(t)) mixedCount++;
+          if (isMonoTube(t) && t.length >= 3) monoStacksOf3++;
+          t.forEach((c, pos) => {
+            typeLocations[c].add(idx);
+            if (pos > 0 && t[pos] !== t[pos - 1]) transitions++;
+          });
+          topColors.push({ color: t[t.length - 1], len: t.length, mono: isMonoTube(t) });
+        });
+
+        for (let i = 0; i < topColors.length; i++) {
+          for (let j = i + 1; j < topColors.length; j++) {
+            if (topColors[i].color === topColors[j].color && (topColors[i].mono || topColors[j].mono)) obviousPairs++;
+          }
+        }
+        const avgSpread = typeLocations.reduce((sum, s) => sum + s.size, 0) / types;
+        return solution.length * 1.15 + mixedCount * 14 + transitions * 4.5 + avgSpread * 8 - obviousPairs * 11 - monoStacksOf3 * 16;
+      }
+
+      function generatePuzzle(types, empty, shuffles, baseSeed, difficultyTier = 1) {
+        const totalTubes = types + empty;
+        const maxAttempts = difficultyTier >= 3 ? 110 : 60;
+        const candidatePoolTarget = difficultyTier >= 3 ? 16 : 6;
+        let bestCandidate = null, bestScore = -Infinity, validFound = 0;
+
+        for (let attempt = 0; attempt < maxAttempts; attempt++) {
+          const rng = createRng(baseSeed + attempt * 7919 + 1337);
+          const state = [];
+          for (let t = 0; t < types; t++) state.push([t, t, t, t]);
+          for (let e = 0; e < empty; e++) state.push([]);
+
+          const reverseLog = [];
+          let lastSrc = -1, lastDst = -1;
+
+          for (let step = 0; step < shuffles; step++) {
+            const validMoves = [];
+            for (let src = 0; src < totalTubes; src++) {
+              const sTube = state[src];
+              if (sTube.length === 0) continue;
+              const topItem = sTube[sTube.length - 1];
+              if (!(sTube.length === 1 || sTube[sTube.length - 2] === topItem)) continue;
+
+              for (let dst = 0; dst < totalTubes; dst++) {
+                if (src === dst) continue;
+                const dTube = state[dst];
+                if (dTube.length >= TUBE_CAPACITY) continue;
+
+                let score = rng() * (difficultyTier >= 3 ? 7 : 10);
+                if (src === lastDst && dst === lastSrc) score -= 1200;
+                if (sTube.length === 1 && dTube.length === 0) score -= 240;
+
+                if (dTube.length > 0 && dTube[dTube.length - 1] === topItem) {
+                  score -= difficultyTier >= 3 ? 65 : 25;
+                  if (isMonoTube(dTube)) score -= 45;
+                }
+                if (dTube.length > 0 && dTube[dTube.length - 1] !== topItem) score += difficultyTier >= 3 ? 22 : 10;
+                if (isMonoTube(sTube) && sTube.length >= 3 && dTube.length > 0) score += 14;
+
+                let uncappedAfter = 0;
+                for (let k = 0; k < totalTubes; k++) {
+                  if (k === src) { if (sTube.length > 1) uncappedAfter++; }
+                  else if (k === dst) { if (dTube.length === 0 || dTube[dTube.length - 1] === topItem) uncappedAfter++; }
+                  else {
+                    const kt = state[k];
+                    if (kt.length === 1 || (kt.length > 1 && kt[kt.length - 1] === kt[kt.length - 2])) uncappedAfter++;
+                  }
+                }
+                if (uncappedAfter === 0 && step < shuffles - 1) score -= 950;
+                else if (uncappedAfter === 1 && step < shuffles - 2) score -= 50;
+
+                validMoves.push({ src, dst, score });
+              }
+            }
+
+            if (validMoves.length === 0) break;
+            validMoves.sort((a, b) => b.score - a.score);
+            const pool = validMoves.filter(m => m.score > -100);
+            const topBand = difficultyTier >= 3 ? 2 : 3;
+            const chosen = pool.length > 0 ? pool[Math.floor(rng() * Math.min(topBand, pool.length))] : validMoves[0];
+
+            state[chosen.dst].push(state[chosen.src].pop());
+            reverseLog.push({ src: chosen.src, dst: chosen.dst });
+            lastSrc = chosen.src; lastDst = chosen.dst;
+          }
+
+          const minSteps = Math.max(6, Math.floor(shuffles * (difficultyTier >= 3 ? 0.78 : 0.7)));
+          const hasCompleted = state.some(t => isTubeCompleted(t));
+          const mixedCount = state.filter(t => t.length > 1 && !isMonoTube(t)).length;
+          const reqMixed = difficultyTier >= 3 ? Math.max(2, types - 1) : Math.min(2, types - 1);
+
+          const strictPass = reverseLog.length >= minSteps && !isBoardSolved(state) && !hasCompleted && mixedCount >= reqMixed;
+          const relaxedPass = attempt > 75 && reverseLog.length >= Math.max(5, Math.floor(shuffles * 0.55)) && !isBoardSolved(state) && !hasCompleted && mixedCount >= 1;
+
+          if (strictPass || relaxedPass) {
+            const solution = reverseLog.slice().reverse().map(m => ({ from: m.dst, to: m.src }));
+            if (verifySolution(state, solution)) {
+              const complexity = evaluatePuzzleComplexity(state, solution, types);
+              validFound++;
+              if (complexity > bestScore) {
+                bestScore = complexity;
+                const par3 = Math.max(types * 4 + 2, solution.length);
+                const par2 = Math.max(par3 + 4, Math.round(par3 * 1.38));
+                bestCandidate = { tubes: state, solution, par3, par2 };
+              }
+              if (validFound >= candidatePoolTarget) break;
+            }
+          }
+        }
+
+        if (bestCandidate) return bestCandidate;
+
+        const state = [];
+        for (let t = 0; t < types; t++) state.push([t, t, t, t]);
+        for (let e = 0; e < empty; e++) state.push([]);
+        const rev = [];
+        for (let t = 0; t < types; t++) {
+          const next = (t + 1) % types;
+          state[types].push(state[t].pop()); rev.push({ src: t, dst: types });
+          state[t].push(state[next].pop()); rev.push({ src: next, dst: t });
+          state[next].push(state[types].pop()); rev.push({ src: types, dst: next });
+        }
+        const solution = rev.reverse().map(m => ({ from: m.dst, to: m.src }));
+        return { tubes: state, solution, par3: types * 6, par2: types * 9 };
+      }
+
+      // === 10. ACTIVE GAMEPLAY STATE ===
+      let activeSession = null, initialTubes = [], tubes = [], history = [], moves = 0;
+      let usedUndoThisRun = false, levelElapsedSec = 0, levelTimerInterval = null;
+      let selectedTube = null, isAnimating = false, dragState = null;
+      let activeScreenId = 'hubScreen', selectedChapter = 1, selectedStationRoom = 'hub', selectedShopCat = 'tubes';
+
+      // === 11. COINS, TOASTS & ACHIEVEMENTS ===
+      function showToast(icon, title, subtitleHtml) {
+        const stack = document.getElementById('toastStack');
+        const el = document.createElement('div');
+        el.className = 'toast';
+        el.innerHTML = `<div style="font-size:24px;">${icon}</div><div><div style="font-weight:800;font-size:13px;color:#ffd970;">${title}</div><div style="font-size:12px;color:#f4f2ff;display:flex;align-items:center;gap:4px;">${subtitleHtml}</div></div>`;
+        stack.appendChild(el);
+        setTimeout(() => {
+          el.style.transition = 'opacity 0.3s ease, transform 0.3s ease';
+          el.style.opacity = '0'; el.style.transform = 'translateX(30px)';
+          setTimeout(() => el.remove(), 320);
+        }, 3400);
+      }
+
+      function awardCoins(amount) {
+        if (amount <= 0) return;
+        saveData.coins += amount;
+        saveData.totalCoinsEarned += amount;
+        updateCoinsUI(true);
+        sfx.coin();
+      }
+
+      function updateCoinsUI(animate = false) {
+        document.getElementById('globalCoins').textContent = saveData.coins;
+        document.getElementById('hudCoins').textContent = saveData.coins;
+        if (animate) {
+          const pill = document.getElementById('globalCoinsPill');
+          pill.classList.add('bump');
+          setTimeout(() => pill.classList.remove('bump'), 250);
+        }
+      }
+
+      function checkAchievements() {
+        let unlockedAny = false;
+        ACHIEVEMENTS.forEach(ach => {
+          if (saveData.achievements.includes(ach.id)) return;
+          if (ach.val(saveData) >= ach.target) {
+            saveData.achievements.push(ach.id);
+            saveData.coins += ach.reward;
+            saveData.totalCoinsEarned += ach.reward;
+            unlockedAny = true;
+            showToast(ach.icon, `Достижение: ${ach.title}`, `+${ach.reward} ${coinSvg(14)}`);
+          }
+        });
+        if (unlockedAny) { updateCoinsUI(true); sfx.coin(); persistSave(); }
+      }
+
+      // === 12. NAVIGATION & SCREENS ===
+      const SCREEN_TITLES = {
+        hubScreen: '🌙 Лунная почта 3.1',
+        campaignScreen: '🗺️ Кампания',
+        modesScreen: '⚡ Режимы игры',
+        stationScreen: '🛰️ Космическая станция',
+        shopScreen: '🛍️ Магазин оформления',
+        achievementsScreen: '🏅 Достижения',
+        statsScreen: '📊 Статистика'
+      };
+
+      function navigateTo(screenId) {
+        stopLevelTimer();
+        dragState = null;
+        document.querySelectorAll('.floating-parcel').forEach(el => el.remove());
+
+        document.querySelectorAll('.screen').forEach(s => s.classList.remove('active'));
+        document.getElementById(screenId).classList.add('active');
+        activeScreenId = screenId;
+
+        const topbar = document.getElementById('globalTopbar');
+        const backBtn = document.getElementById('backToHubBtn');
+        const titleEl = document.getElementById('topbarTitle');
+
+        if (screenId === 'gameScreen') {
+          topbar.classList.add('hidden');
+        } else {
+          topbar.classList.remove('hidden');
+          backBtn.style.display = screenId === 'hubScreen' ? 'none' : 'inline-flex';
+          titleEl.textContent = SCREEN_TITLES[screenId] || '🌙 Лунная почта';
+        }
+
+        if (screenId === 'hubScreen') renderHub();
+        if (screenId === 'campaignScreen') renderCampaign();
+        if (screenId === 'modesScreen') renderModes();
+        if (screenId === 'stationScreen') renderStation();
+        if (screenId === 'shopScreen') renderShop();
+        if (screenId === 'achievementsScreen') renderAchievements();
+        if (screenId === 'statsScreen') renderStats();
+        window.scrollTo(0, 0);
+      }
+
+      function renderHub() {
+        const doneCount = Object.keys(saveData.completedLevels).length;
+        const starsSum = Object.values(saveData.levelStars).reduce((a, b) => a + b, 0);
+        const totalSt = getTotalStationLevel(saveData);
+        const maxSt = STATION_UPGRADES.reduce((a, u) => a + u.maxLevel, 0);
+
+        document.getElementById('hubProgressText').textContent = `Кампания: ${doneCount} / ${LEVELS.length}`;
+        document.getElementById('hubStarsText').textContent = `⭐ ${starsSum} / ${LEVELS.length * 3}`;
+        document.getElementById('hubProgressFill').style.width = ((doneCount / LEVELS.length) * 100).toFixed(1) + '%';
+        document.getElementById('hubStationSub').textContent = `Улучшено: ${totalSt} / ${maxSt}`;
+        document.getElementById('hubAchSub').textContent = `${saveData.achievements.length} / ${ACHIEVEMENTS.length} открыто`;
+        document.getElementById('playBtn').textContent = saveData.lastLevel > 1 ? `▶ Продолжить (Ур. ${saveData.lastLevel})` : '▶ Играть';
+        updateCoinsUI();
+      }
+
+      function renderCampaign() {
+        const tabsEl = document.getElementById('chapterTabs');
+        tabsEl.innerHTML = '';
+        CHAPTERS.forEach(ch => {
+          const btn = document.createElement('button');
+          btn.className = 'chapter-tab' + (selectedChapter === ch.id ? ' active' : '');
+          const startId = (ch.id - 1) * 12 + 1;
+          let chDone = 0;
+          for (let id = startId; id < startId + 12; id++) if (saveData.completedLevels[id]) chDone++;
+          btn.innerHTML = `${ch.icon} Глава ${ch.id} <span style="opacity:.7">(${chDone}/12)</span>`;
+          btn.addEventListener('click', () => { selectedChapter = ch.id; renderCampaign(); });
+          tabsEl.appendChild(btn);
+        });
+
+        const ch = CHAPTERS[selectedChapter - 1];
+        const banner = document.getElementById('chapterBanner');
+        banner.style.background = ch.gradient;
+        banner.innerHTML = `<div><h3>${ch.icon} Глава ${ch.id}: ${ch.name}</h3><p>${ch.desc}</p></div><div class="mode-badge">Уровни ${(ch.id - 1) * 12 + 1}–${ch.id * 12}</div>`;
+
+        const grid = document.getElementById('levelsGrid');
+        grid.innerHTML = '';
+        const startId = (selectedChapter - 1) * 12 + 1;
+        for (let id = startId; id < startId + 12; id++) {
+          const lvl = LEVELS[id - 1];
+          const unlocked = id <= saveData.unlockedLevel;
+          const completed = !!saveData.completedLevels[id];
+          const stars = saveData.levelStars[id] || 0;
+          const best = saveData.bestMoves[id];
+
+          const tile = document.createElement('button');
+          tile.className = 'level-tile';
+          if (completed) tile.classList.add('completed');
+          if (id === saveData.lastLevel && unlocked) tile.classList.add('current');
+          tile.disabled = !unlocked;
+
+          tile.innerHTML = `
+            <span class="level-num">${unlocked ? id : '🔒'}</span>
+            <span class="level-subname">${unlocked ? lvl.name : 'Закрыт'}</span>
+            <span class="level-stars">${stars > 0 ? '⭐'.repeat(stars) + '☆'.repeat(3 - stars) : (unlocked ? `${lvl.types} цв.` : '')}</span>
+            <span class="level-best">${best ? `Ходы: ${best}` : ''}</span>
+          `;
+          if (unlocked) tile.addEventListener('click', () => startCampaignLevel(id));
+          grid.appendChild(tile);
+        }
+      }
+
+      // === 13. MODES SCREEN ===
+      function getTodayDateStr() {
+        const d = new Date();
+        return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+      }
+
+      function renderModes() {
+        const today = getTodayDateStr();
+        const dailyDone = saveData.modes.dailyCompletedDates.includes(today);
+        const dailyBest = saveData.modes.dailyBestMoves[today];
+        const timedBest = saveData.modes.timedBestSec !== null ? formatTime(saveData.modes.timedBestSec) : '—';
+
+        document.getElementById('modesGrid').innerHTML = `
+          <div class="mode-card">
+            <div class="mode-icon">📅</div>
+            <div><h3>Ежедневное испытание</h3><p>Особая головоломка дня (${today}). Один общий расклад на весь день!</p></div>
+            <div class="mode-badge">${dailyDone ? `✓ Пройдено (${dailyBest} х.)` : `Награда дня: +60 ${coinSvg(14)}`}</div>
+            <button class="btn btn-primary" style="width:100%;" id="startDailyBtn">${dailyDone ? 'Переиграть' : 'Играть сейчас'}</button>
+          </div>
+          <div class="mode-card">
+            <div class="mode-icon">⏱️</div>
+            <div><h3>Режим на время</h3><p>Рассортируй 5 типов посылок максимально быстро и установи рекорд скорости!</p></div>
+            <div class="mode-badge">Рекорд: ${timedBest} • Побед: ${saveData.modes.timedWins}</div>
+            <button class="btn btn-mint" style="width:100%;" id="startTimedBtn">На старт!</button>
+          </div>
+          <div class="mode-card">
+            <div class="mode-icon">♾️</div>
+            <div><h3>Бесконечный режим</h3><p>Непрерывная серия уровней с ростом сложности от 3 до 8 типов посылок.</p></div>
+            <div class="mode-badge">Рекорд серии: ${saveData.modes.endlessBestStreak}</div>
+            <button class="btn btn-gold" style="width:100%;" id="startEndlessBtn">Начать серию</button>
+          </div>
+        `;
+
+        document.getElementById('startDailyBtn').addEventListener('click', startDailyMode);
+        document.getElementById('startTimedBtn').addEventListener('click', startTimedMode);
+        document.getElementById('startEndlessBtn').addEventListener('click', () => startEndlessMode(1));
+      }
+
+      // === 14. SPACE STATION VISUALS & PREVIEWS ===
+      function renderObjectPreviewSvg(upgId, lvl) {
+        if (upgId === 'hub_sorter') {
+          const glow = lvl >= 1 ? '#7be3ff' : '#6e6a9e';
+          const belt = lvl >= 3 ? '#ffd970' : (lvl >= 2 ? '#b694ff' : '#514b82');
+          return `<svg viewBox="0 0 90 68">
+            <rect x="10" y="42" width="70" height="14" rx="5" fill="#2c265c" stroke="${belt}" stroke-width="2"/>
+            <rect x="20" y="24" width="50" height="18" rx="4" fill="#3a3375" stroke="${glow}" stroke-width="1.8"/>
+            ${lvl >= 1 ? `<circle cx="24" cy="49" r="3" fill="#7be3ff"/><circle cx="45" cy="49" r="3" fill="#7be3ff"/><circle cx="66" cy="49" r="3" fill="#7be3ff"/>` : ''}
+            ${lvl >= 2 ? `<rect x="31" y="10" width="28" height="12" rx="3" fill="#17143b" stroke="#7ef7d4" stroke-width="1.5"/><line x1="36" y1="16" x2="54" y2="16" stroke="#7ef7d4" stroke-width="2"/>` : ''}
+            ${lvl >= 3 ? `<ellipse cx="45" cy="33" rx="20" ry="18" fill="none" stroke="#ffd970" stroke-width="1.6" stroke-dasharray="4 3"/>` : ''}
+          </svg>`;
+        }
+        if (upgId === 'hub_tubes') {
+          const col = lvl >= 3 ? '#ff8ec7' : (lvl >= 2 ? '#7ef7d4' : (lvl >= 1 ? '#7be3ff' : '#7b78a3'));
+          return `<svg viewBox="0 0 90 68">
+            <rect x="18" y="12" width="14" height="44" rx="7" fill="rgba(255,255,255,0.08)" stroke="${col}" stroke-width="2"/>
+            <rect x="38" y="12" width="14" height="44" rx="7" fill="rgba(255,255,255,0.08)" stroke="${col}" stroke-width="2"/>
+            <rect x="58" y="12" width="14" height="44" rx="7" fill="rgba(255,255,255,0.08)" stroke="${col}" stroke-width="2"/>
+            ${lvl >= 1 ? `<rect x="21" y="34" width="8" height="16" rx="3" fill="${col}" opacity="0.6"/><rect x="41" y="26" width="8" height="24" rx="3" fill="${col}" opacity="0.6"/>` : ''}
+            ${lvl >= 2 ? `<rect x="15" y="18" width="60" height="5" rx="2" fill="#ffd970"/>` : ''}
+            ${lvl >= 3 ? `<circle cx="25" cy="24" r="3" fill="#fff"/><circle cx="45" cy="24" r="3" fill="#fff"/><circle cx="65" cy="24" r="3" fill="#fff"/>` : ''}
+          </svg>`;
+        }
+        if (upgId === 'hub_beacon') {
+          const beam = lvl >= 2 ? '#ffd970' : (lvl >= 1 ? '#7be3ff' : 'none');
+          return `<svg viewBox="0 0 90 68">
+            <rect x="34" y="42" width="22" height="16" rx="4" fill="#322c66" stroke="#b694ff" stroke-width="1.5"/>
+            <line x1="45" y1="22" x2="45" y2="42" stroke="#b694ff" stroke-width="3"/>
+            ${lvl >= 1 ? `<polygon points="45,22 14,8 14,34" fill="${beam}" opacity="0.28"/><polygon points="45,22 76,8 76,34" fill="${beam}" opacity="0.28"/>` : ''}
+            <circle cx="45" cy="21" r="${lvl >= 2 ? 7 : 5}" fill="${lvl >= 2 ? '#ffd970' : (lvl >= 1 ? '#7be3ff' : '#6c689c')}"/>
+          </svg>`;
+        }
+        if (upgId === 'ws_chassis') return renderRobotSvg(saveData.equipped.robot, 'happy', false, { chassis: lvl, antenna: saveData.stationUpgrades.ws_antenna || 0 });
+        if (upgId === 'ws_antenna') return renderRobotSvg(saveData.equipped.robot, 'happy', false, { chassis: saveData.stationUpgrades.ws_chassis || 0, antenna: lvl });
+        if (upgId === 'ws_bench') {
+          return `<svg viewBox="0 0 90 68">
+            <rect x="14" y="42" width="62" height="14" rx="4" fill="#2c3366" stroke="#7ef7d4" stroke-width="1.8"/>
+            ${lvl >= 1 ? `<rect x="20" y="24" width="22" height="16" rx="3" fill="#131938" stroke="#7be3ff" stroke-width="1.5"/><path d="M24 34 L30 29 L38 33" fill="none" stroke="#7ef7d4" stroke-width="1.6"/>` : ''}
+            ${lvl >= 1 ? `<rect x="52" y="34" width="16" height="6" rx="2" fill="#ffd970"/>` : ''}
+            ${lvl >= 2 ? `<path d="M56 42 L64 16 L46 22" fill="none" stroke="#ff8ec7" stroke-width="3.2" stroke-linecap="round"/><circle cx="45" cy="23" r="3" fill="#ffd970"/>` : ''}
+          </svg>`;
+        }
+        if (upgId === 'obs_scope') {
+          return `<svg viewBox="0 0 90 68">
+            <line x1="36" y1="58" x2="45" y2="38" stroke="#9f85f7" stroke-width="3" stroke-linecap="round"/>
+            <line x1="54" y1="58" x2="45" y2="38" stroke="#9f85f7" stroke-width="3" stroke-linecap="round"/>
+            ${lvl === 0 ? `<circle cx="45" cy="34" r="7" fill="#3a346e" stroke="#7be3ff" stroke-width="1.5"/>` : ''}
+            ${lvl >= 1 ? `<g transform="rotate(-25 45 34)"><rect x="22" y="28" width="44" height="11" rx="4" fill="${lvl >= 3 ? '#ffd970' : '#7be3ff'}" stroke="#1d1847" stroke-width="1.5"/><rect x="60" y="26" width="8" height="15" rx="2" fill="#ff8ec7"/></g>` : ''}
+            ${lvl >= 2 ? `<g transform="rotate(-25 45 34)"><rect x="28" y="20" width="32" height="6" rx="2" fill="#b694ff"/></g>` : ''}
+          </svg>`;
+        }
+        if (upgId === 'obs_dome') {
+          return `<svg viewBox="0 0 90 68">
+            <path d="M14 54 A31 31 0 0 1 76 54 Z" fill="${lvl >= 1 ? '#181e4a' : '#2a2654'}" stroke="#b694ff" stroke-width="2"/>
+            ${lvl >= 1 ? `<circle cx="30" cy="36" r="1.8" fill="#fff"/><circle cx="44" cy="28" r="2" fill="#ffd970"/><circle cx="58" cy="38" r="1.8" fill="#7be3ff"/><line x1="30" y1="36" x2="44" y2="28" stroke="#7be3ff" stroke-width="0.9" opacity="0.6"/>` : ''}
+            ${lvl >= 2 ? `<circle cx="54" cy="40" r="7" fill="#a57cff"/><ellipse cx="54" cy="40" rx="12" ry="3" fill="none" stroke="#ffd970" stroke-width="1.5" transform="rotate(-15 54 40)"/>` : ''}
+            ${lvl >= 3 ? `<path d="M24 44 L38 30" stroke="#7ef7d4" stroke-width="2.2" stroke-linecap="round"/><circle cx="24" cy="44" r="2.6" fill="#fff"/>` : ''}
+          </svg>`;
+        }
+        if (upgId === 'dock_ship') {
+          return `<svg viewBox="0 0 90 68">
+            <rect x="14" y="50" width="62" height="8" rx="3" fill="#2c275e"/>
+            ${lvl >= 1 ? `<ellipse cx="45" cy="36" rx="${14 + lvl * 4}" ry="9" fill="${lvl >= 3 ? '#ffd970' : (lvl === 2 ? '#7be3ff' : '#ff8ec7')}" stroke="#fff" stroke-width="1.4"/><circle cx="45" cy="34" r="4" fill="#18153d"/><polygon points="22,36 14,30 14,42" fill="#ff6b8b"/>` : `<text x="45" y="38" text-anchor="middle" fill="#6d689e" font-size="11" font-weight="bold">ПУСТО</text>`}
+            ${lvl >= 2 ? `<rect x="34" y="42" width="22" height="5" rx="2" fill="#7ef7d4"/>` : ''}
+          </svg>`;
+        }
+        if (upgId === 'dock_gate') {
+          return `<svg viewBox="0 0 90 68">
+            <rect x="12" y="48" width="66" height="10" rx="4" fill="#282357" stroke="#7b76a8" stroke-width="1.5"/>
+            ${lvl >= 1 ? `<circle cx="22" cy="46" r="3.5" fill="#7ef7d4"/><circle cx="45" cy="46" r="3.5" fill="#ffd970"/><circle cx="68" cy="46" r="3.5" fill="#7ef7d4"/>` : ''}
+            ${lvl >= 2 ? `<path d="M18 46 L18 22 L30 22" fill="none" stroke="#ff8ec7" stroke-width="3" stroke-linecap="round"/><path d="M72 46 L72 22 L60 22" fill="none" stroke="#ff8ec7" stroke-width="3" stroke-linecap="round"/><line x1="30" y1="22" x2="60" y2="22" stroke="#7be3ff" stroke-width="1.6" stroke-dasharray="3 3"/>` : ''}
+          </svg>`;
+        }
+        if (upgId === 'qtr_lounge') {
+          return `<svg viewBox="0 0 90 68">
+            <rect x="12" y="48" width="66" height="8" rx="3" fill="#2e2763"/>
+            ${lvl >= 1 ? `<rect x="18" y="34" width="28" height="14" rx="5" fill="#ff8ec7"/><rect x="52" y="40" width="16" height="8" rx="2" fill="#ffd970"/>` : ''}
+            ${lvl >= 2 ? `<rect x="54" y="22" width="12" height="18" rx="4" fill="#37cfa4"/><circle cx="60" cy="20" r="6" fill="#7ef7d4"/>` : ''}
+            ${lvl >= 3 ? `<rect x="22" y="12" width="24" height="16" rx="8" fill="#12173b" stroke="#7be3ff" stroke-width="1.6"/><circle cx="31" cy="20" r="2.5" fill="#ffd970"/>` : ''}
+          </svg>`;
+        }
+        return `<svg viewBox="0 0 90 68">
+          <rect x="14" y="14" width="62" height="40" rx="8" fill="${lvl >= 1 ? '#29225c' : '#181538'}" stroke="${lvl >= 1 ? '#ff8ec7' : '#4a4578'}" stroke-width="2"/>
+          ${lvl >= 1 ? `<line x1="22" y1="20" x2="68" y2="20" stroke="#7be3ff" stroke-width="3" stroke-linecap="round"/>` : ''}
+          ${lvl >= 2 ? `<circle cx="32" cy="34" r="2" fill="#ffd970"/><circle cx="45" cy="30" r="2.5" fill="#fff"/><circle cx="58" cy="36" r="2" fill="#7ef7d4"/><rect x="64" y="32" width="4" height="18" fill="#ffd970"/><circle cx="66" cy="30" r="5" fill="#ffe57f" opacity="0.8"/>` : ''}
+        </svg>`;
+      }
+
+      function renderRoomMainSceneSvg(roomId) {
+        const u = saveData.stationUpgrades;
+        if (roomId === 'hub') {
+          return `<svg viewBox="0 0 320 150" width="100%" style="display:block;"><rect x="10" y="124" width="300" height="14" rx="7" fill="#2a245e"/>
+            <g transform="translate(20, 42) scale(1.25)">${renderObjectPreviewSvg('hub_tubes', u.hub_tubes)}</g>
+            <g transform="translate(115, 48) scale(1.25)">${renderObjectPreviewSvg('hub_sorter', u.hub_sorter)}</g>
+            <g transform="translate(210, 38) scale(1.2)">${renderObjectPreviewSvg('hub_beacon', u.hub_beacon)}</g></svg>`;
+        }
+        if (roomId === 'workshop') {
+          return `<svg viewBox="0 0 320 150" width="100%" style="display:block;"><rect x="10" y="124" width="300" height="14" rx="7" fill="#232a5c"/>
+            <g transform="translate(36, 18) scale(1.0)"><svg width="110" height="110" viewBox="0 0 120 120">${renderRobotSvg(saveData.equipped.robot, 'happy', true)}</svg></g>
+            <g transform="translate(160, 34) scale(1.4)">${renderObjectPreviewSvg('ws_bench', u.ws_bench)}</g></svg>`;
+        }
+        if (roomId === 'observatory') {
+          return `<svg viewBox="0 0 320 150" width="100%" style="display:block;"><rect x="10" y="124" width="300" height="14" rx="7" fill="#272059"/>
+            <g transform="translate(30, 20) scale(1.5)">${renderObjectPreviewSvg('obs_dome', u.obs_dome)}</g>
+            <g transform="translate(170, 30) scale(1.45)">${renderObjectPreviewSvg('obs_scope', u.obs_scope)}</g></svg>`;
+        }
+        if (roomId === 'dock') {
+          return `<svg viewBox="0 0 320 150" width="100%" style="display:block;"><rect x="10" y="124" width="300" height="14" rx="7" fill="#262154"/>
+            <g transform="translate(35, 34) scale(1.35)">${renderObjectPreviewSvg('dock_gate', u.dock_gate)}</g>
+            <g transform="translate(160, 28) scale(1.45)">${renderObjectPreviewSvg('dock_ship', u.dock_ship)}</g></svg>`;
+        }
+        return `<svg viewBox="0 0 320 150" width="100%" style="display:block;"><rect x="10" y="124" width="300" height="14" rx="7" fill="#2b235c"/>
+          <g transform="translate(30, 26) scale(1.4)">${renderObjectPreviewSvg('qtr_lights', u.qtr_lights)}</g>
+          <g transform="translate(165, 30) scale(1.45)">${renderObjectPreviewSvg('qtr_lounge', u.qtr_lounge)}</g></svg>`;
+      }
+
+      function renderStation(justUpgradedId = null) {
+        const totalLvl = getTotalStationLevel(saveData);
+        const maxTotalLvl = STATION_UPGRADES.reduce((a, u) => a + u.maxLevel, 0);
+
+        document.getElementById('stationOverviewStrip').innerHTML = `
+          <div style="font-size:13px;font-weight:700;">🛰️ Прогресс станции: <strong style="color:#7ef7d4;">${totalLvl} / ${maxTotalLvl}</strong> улучшений</div>
+          <div style="font-size:12px;color:var(--text-muted);">Выбери отсек и конкретный объект для улучшения</div>
+        `;
+
+        const tabsEl = document.getElementById('stationRoomTabs');
+        tabsEl.innerHTML = '';
+        STATION_ROOMS.forEach(room => {
+          const roomUpgrades = STATION_UPGRADES.filter(u => u.roomId === room.id);
+          const roomCur = roomUpgrades.reduce((s, u) => s + (saveData.stationUpgrades[u.id] || 0), 0);
+          const roomMax = roomUpgrades.reduce((s, u) => s + u.maxLevel, 0);
+          const btn = document.createElement('button');
+          btn.className = 'chapter-tab' + (selectedStationRoom === room.id ? ' active' : '');
+          btn.innerHTML = `${room.icon} ${room.name} <span style="opacity:.75">(${roomCur}/${roomMax})</span>`;
+          btn.addEventListener('click', () => { selectedStationRoom = room.id; renderStation(); });
+          tabsEl.appendChild(btn);
+        });
+
+        const room = STATION_ROOMS.find(r => r.id === selectedStationRoom) || STATION_ROOMS[0];
+        const roomUpgrades = STATION_UPGRADES.filter(u => u.roomId === room.id);
+        const roomCur = roomUpgrades.reduce((s, u) => s + (saveData.stationUpgrades[u.id] || 0), 0);
+        const roomMax = roomUpgrades.reduce((s, u) => s + u.maxLevel, 0);
+
+        document.getElementById('stationRoomHeader').innerHTML = `
+          <div class="room-diorama-box">${renderRoomMainSceneSvg(room.id)}</div>
+          <div class="room-summary"><h3>${room.icon} ${room.name}</h3><p>${room.desc}</p><div class="mode-badge">Развитие отсека: ${roomCur} / ${roomMax}</div></div>
+        `;
+
+        const grid = document.getElementById('stationUpgradesGrid');
+        grid.innerHTML = '';
+
+        roomUpgrades.forEach(u => {
+          const curLvl = saveData.stationUpgrades[u.id] || 0;
+          const isMax = curLvl >= u.maxLevel;
+          const nextLvl = isMax ? u.maxLevel : curLvl + 1;
+          const cost = isMax ? 0 : u.costs[curLvl];
+          const unlocked = !u.req || (saveData.stationUpgrades[u.req.id] || 0) >= u.req.level;
+          const canAfford = saveData.coins >= cost;
+
+          const card = document.createElement('div');
+          card.className = 'upgrade-card';
+          if (isMax) card.classList.add('maxed');
+          if (!unlocked) card.classList.add('locked');
+          if (justUpgradedId === u.id) card.classList.add('just-upgraded');
+
+          const previewHtml = isMax
+            ? `<div class="upgrade-preview-pair"><div class="preview-box"><span>Макс. уровень</span>${renderObjectPreviewSvg(u.id, curLvl)}</div></div>`
+            : `<div class="upgrade-preview-pair"><div class="preview-box"><span>Сейчас (ур. ${curLvl})</span>${renderObjectPreviewSvg(u.id, curLvl)}</div><div class="preview-arrow">➔</div><div class="preview-box"><span>Будет (ур. ${nextLvl})</span>${renderObjectPreviewSvg(u.id, nextLvl)}</div></div>`;
+
+          let btnText = 'Улучшить';
+          if (isMax) btnText = '✓ Максимальный уровень';
+          else if (!unlocked) btnText = '🔒 Заблокировано';
+          else if (!canAfford) btnText = `Не хватает ${cost - saveData.coins} монет`;
+
+          card.innerHTML = `
+            <div>
+              <div class="upgrade-room-tag">${room.icon} ${room.name}</div>
+              <h4 class="upgrade-obj-title">${u.name}</h4>
+              <div class="upgrade-lvl-row"><span class="lvl-chip">Текущий: ${curLvl} / ${u.maxLevel}</span>${!isMax ? `<span class="lvl-chip next">Следующий: ${nextLvl}</span>` : ''}</div>
+              ${previewHtml}
+              <p class="upgrade-desc" style="margin-top:8px;">${isMax ? u.levels[curLvl] : `<strong>Изменение:</strong> ${u.levels[nextLvl]}`}</p>
+            </div>
+            <div class="upgrade-footer">
+              ${!unlocked ? `<div class="upgrade-lock-note">🔒 Требуется: ${u.req.text}</div>` : ''}
+              ${!isMax ? `<div class="upgrade-cost-line"><span>Стоимость улучшения:</span><span style="color:var(--accent-gold);display:inline-flex;align-items:center;gap:4px;">${coinSvg(15)} ${cost}</span></div>` : ''}
+              <button class="btn ${isMax ? 'btn-mint' : (unlocked && canAfford ? 'btn-gold' : '')}" style="width:100%;" ${isMax || !unlocked || !canAfford ? 'disabled' : ''}>${btnText}</button>
+            </div>
+          `;
+
+          if (!isMax && unlocked && canAfford) {
+            card.querySelector('button').addEventListener('click', () => {
+              saveData.coins -= cost;
+              saveData.stationUpgrades[u.id] = nextLvl;
+              syncLegacyStationSummary();
+              updateCoinsUI();
+              sfx.upgrade();
+              persistSave();
+              applyEquippedVisuals();
+              checkAchievements();
+              showToast(room.icon, `${u.name} → Уровень ${nextLvl}`, u.levels[nextLvl]);
+              renderStation(u.id);
+            });
+          }
+
+          grid.appendChild(card);
+        });
+      }
+
+      // === 15. SHOP SCREEN ===
+      function getShopPreviewHtml(item) {
+        if (item.cat === 'tubes') {
+          return `<div class="skin-${item.id}" style="transform:scale(0.42);display:flex;gap:10px;">
+            <div class="tube" style="height:142px;pointer-events:none;">
+              <div class="parcel parcel-0" style="height:36px;">${parcelGraphicSvg(0)}</div>
+              <div class="parcel parcel-5" style="height:36px;">${parcelGraphicSvg(5)}</div>
+            </div></div>`;
+        }
+        if (item.cat === 'parcels') {
+          return `<div class="skin-${item.id}" style="display:flex;gap:5px;">
+            <div class="parcel parcel-2" style="width:40px;height:40px;">${parcelGraphicSvg(2)}</div>
+            <div class="parcel parcel-5" style="width:40px;height:40px;">${parcelGraphicSvg(5)}</div>
+            <div class="parcel parcel-7" style="width:40px;height:40px;">${parcelGraphicSvg(7)}</div></div>`;
+        }
+        if (item.cat === 'robot') return `<div style="width:66px;height:66px;">${renderRobotSvg(item.id, 'happy', true)}</div>`;
+        if (item.cat === 'bg') {
+          const map = { 'bg-classic': 'linear-gradient(135deg,#0b1026,#271e5c)', 'bg-nebula': 'linear-gradient(135deg,#140b2e,#531d7a)', 'bg-aurora': 'linear-gradient(135deg,#071926,#114c5a)', 'bg-sunset': 'linear-gradient(135deg,#1a0f2e,#6b245c)' };
+          return `<div style="position:absolute;inset:0;background:${map[item.id]};display:flex;align-items:center;justify-content:center;font-size:26px;">🌌</div>`;
+        }
+        const fxIcons = { 'fx-stars': '✨', 'fx-meteors': '🌠', 'fx-dust': '🌟', 'fx-aurora': '🌈' };
+        return `<span style="font-size:34px;">${fxIcons[item.id] || '✨'}</span>`;
+      }
+
+      function renderShop() {
+        const tabs = document.getElementById('shopTabs');
+        tabs.innerHTML = '';
+        SHOP_CATEGORIES.forEach(cat => {
+          const btn = document.createElement('button');
+          btn.className = 'chapter-tab' + (selectedShopCat === cat.id ? ' active' : '');
+          btn.textContent = `${cat.icon} ${cat.name}`;
+          btn.addEventListener('click', () => { selectedShopCat = cat.id; renderShop(); });
+          tabs.appendChild(btn);
+        });
+
+        const grid = document.getElementById('shopGrid');
+        grid.innerHTML = '';
+        SHOP_ITEMS.filter(i => i.cat === selectedShopCat).forEach(item => {
+          const owned = saveData.ownedItems.includes(item.id);
+          const equipped = saveData.equipped[item.cat] === item.id;
+          const canAfford = saveData.coins >= item.price;
+
+          const card = document.createElement('div');
+          card.className = 'shop-item' + (equipped ? ' equipped' : '');
+          card.innerHTML = `
+            <div class="shop-preview">${getShopPreviewHtml(item)}</div>
+            <div class="shop-item-name">${item.name}</div>
+            <div class="shop-item-desc">${item.desc}</div>
+            <button class="btn ${equipped ? 'btn-mint' : (owned ? '' : (canAfford ? 'btn-gold' : ''))}" style="width:100%;" ${(!owned && !canAfford) || equipped ? 'disabled' : ''}>
+              ${equipped ? '✓ Используется' : (owned ? 'Выбрать' : `Купить ${coinSvg(14)} ${item.price}`)}
+            </button>
+          `;
+
+          const btn = card.querySelector('button');
+          if (!equipped && (owned || canAfford)) {
+            btn.addEventListener('click', () => {
+              if (!owned) {
+                if (saveData.coins < item.price || saveData.ownedItems.includes(item.id)) return;
+                saveData.coins -= item.price;
+                saveData.ownedItems.push(item.id);
+                sfx.upgrade();
+              } else {
+                sfx.select();
+              }
+              saveData.equipped[item.cat] = item.id;
+              updateCoinsUI();
+              applyEquippedVisuals();
+              persistSave();
+              checkAchievements();
+              renderShop();
+            });
+          }
+
+          grid.appendChild(card);
+        });
+      }
+
+      // === 16. ACHIEVEMENTS & STATS ===
+      function renderAchievements() {
+        const grid = document.getElementById('achGrid');
+        grid.innerHTML = '';
+        ACHIEVEMENTS.forEach(ach => {
+          const unlocked = saveData.achievements.includes(ach.id);
+          const cur = Math.min(ach.target, ach.val(saveData));
+          const pct = Math.round((cur / ach.target) * 100);
+
+          const card = document.createElement('div');
+          card.className = 'ach-card' + (unlocked ? ' unlocked' : '');
+          card.innerHTML = `
+            <div class="ach-icon">${unlocked ? ach.icon : '🔒'}</div>
+            <div class="ach-info">
+              <div class="ach-title">${ach.title}</div>
+              <div class="ach-desc">${ach.desc}</div>
+              <div class="progress-track" style="height:6px;margin-bottom:4px;"><div class="progress-fill" style="width:${pct}%"></div></div>
+              <div class="ach-meta"><span>${cur} / ${ach.target}</span><span style="display:inline-flex;align-items:center;gap:4px;">${unlocked ? '✓ Получено' : `+${ach.reward} ${coinSvg(13)}`}</span></div>
+            </div>
+          `;
+          grid.appendChild(card);
+        });
+      }
+
+      function formatDuration(sec) {
+        const h = Math.floor(sec / 3600), m = Math.floor((sec % 3600) / 60), s = Math.floor(sec % 60);
+        if (h > 0) return `${h}ч ${m}м ${s}с`;
+        if (m > 0) return `${m}м ${s}с`;
+        return `${s}с`;
+      }
+
+      function formatTime(sec) {
+        return `${String(Math.floor(sec / 60)).padStart(2, '0')}:${String(Math.floor(sec % 60)).padStart(2, '0')}`;
+      }
+
+      function renderStats() {
+        const done = Object.keys(saveData.completedLevels).length;
+        const stars = Object.values(saveData.levelStars).reduce((a, b) => a + b, 0);
+        const timedBest = saveData.modes.timedBestSec !== null ? formatTime(saveData.modes.timedBestSec) : '—';
+
+        const cards = [
+          { label: 'Пройдено уровней', value: `${done} / ${LEVELS.length}` },
+          { label: 'Собрано звёзд', value: `⭐ ${stars} / ${LEVELS.length * 3}` },
+          { label: 'Всего ходов', value: saveData.stats.totalMoves },
+          { label: 'Использовано отмен', value: saveData.stats.totalUndos },
+          { label: 'Текущие монеты', value: `${coinSvg(18)} ${saveData.coins}` },
+          { label: 'Всего заработано', value: `${coinSvg(18)} ${saveData.totalCoinsEarned}` },
+          { label: 'Улучшений станции', value: `${getTotalStationLevel(saveData)}` },
+          { label: 'Достижения', value: `${saveData.achievements.length} / ${ACHIEVEMENTS.length}` },
+          { label: 'Общее время в игре', value: formatDuration(saveData.stats.playTimeSec) },
+          { label: 'Ежедневных побед', value: saveData.modes.dailyCompletedDates.length },
+          { label: 'Рекорд на время', value: timedBest },
+          { label: 'Рекорд бесконечного', value: `Серия ${saveData.modes.endlessBestStreak}` }
+        ];
+
+        document.getElementById('statsGrid').innerHTML = cards.map(c => `
+          <div class="stat-card"><span class="stat-card-label">${c.label}</span><span class="stat-card-value">${c.value}</span></div>
+        `).join('');
+      }
+
+      // === 17. GAME SESSION START & TIMER ===
+      function stopLevelTimer() {
+        if (levelTimerInterval) { clearInterval(levelTimerInterval); levelTimerInterval = null; }
+      }
+
+      function startLevelTimer() {
+        stopLevelTimer();
+        levelElapsedSec = 0;
+        document.getElementById('timerDisplay').textContent = '00:00';
+        levelTimerInterval = setInterval(() => {
+          levelElapsedSec++;
+          document.getElementById('timerDisplay').textContent = formatTime(levelElapsedSec);
+        }, 1000);
+      }
+
+      function initGameSession(sessionConfig, generated) {
+        activeSession = { ...sessionConfig, par3: generated.par3, par2: generated.par2, solution: generated.solution };
+        initialTubes = cloneTubes(generated.tubes);
+        tubes = cloneTubes(initialTubes);
+        history = []; moves = 0; usedUndoThisRun = false; selectedTube = null; isAnimating = false; dragState = null;
+
+        document.getElementById('winModal').classList.remove('active');
+        navigateTo('gameScreen');
+        applyEquippedVisuals();
+        renderBoard();
+        startLevelTimer();
+      }
+
+      function startCampaignLevel(levelId) {
+        saveData.lastLevel = levelId;
+        persistSave();
+        const lvl = LEVELS[levelId - 1];
+        const gen = generatePuzzle(lvl.types, lvl.empty, lvl.shuffles, lvl.id * 9973, lvl.tier);
+        initGameSession({ mode: 'campaign', levelId, title: lvl.name, badge: `Глава ${lvl.chapter} • Уровень ${lvl.id}/60` }, gen);
+      }
+
+      function startDailyMode() {
+        const today = getTodayDateStr();
+        const dateNum = Number(today.replace(/-/g, '')) || 20261208;
+        const gen = generatePuzzle(5, 2, 58, dateNum * 313, 2);
+        initGameSession({ mode: 'daily', dateStr: today, title: `Испытание ${today}`, badge: '📅 Ежедневное испытание' }, gen);
+      }
+
+      function startTimedMode() {
+        const seed = Math.floor(Date.now() % 1000000) + 777;
+        const gen = generatePuzzle(5, 2, 46, seed, 2);
+        initGameSession({ mode: 'timed', title: 'Гонка со временем', badge: '⏱️ Режим на время' }, gen);
+      }
+
+      function startEndlessMode(streakNum) {
+        const types = Math.min(8, 3 + Math.floor((streakNum - 1) / 2));
+        const empty = types <= 3 ? 1 : 2;
+        const shuffles = Math.min(115, 16 + streakNum * 6);
+        const tier = types >= 7 ? 4 : (types >= 5 ? 2 : 1);
+        const seed = Math.floor(Date.now() % 1000000) + streakNum * 991;
+        const gen = generatePuzzle(types, empty, shuffles, seed, tier);
+        initGameSession({ mode: 'endless', streak: streakNum, title: `Волна #${streakNum}`, badge: `♾️ Бесконечный • Серия ${streakNum}` }, gen);
+      }
+
+      // === 18. BOARD RENDER & MECHANICS ===
+      function createParcelEl(typeId) {
+        const el = document.createElement('div');
+        el.className = `parcel parcel-${typeId}`;
+        el.title = PARCEL_TYPES[typeId].name;
+        el.innerHTML = parcelGraphicSvg(typeId);
+        return el;
+      }
+
+      function renderBoard() {
+        const board = document.getElementById('tubesBoard');
+        board.innerHTML = '';
+        board.classList.toggle('board-dense', tubes.length >= 8);
+        board.classList.remove('board-cols-3', 'board-cols-4', 'board-cols-5');
+        if (tubes.length === 5 || tubes.length === 6) board.classList.add('board-cols-3');
+        else if (tubes.length === 7 || tubes.length === 8) board.classList.add('board-cols-4');
+        else if (tubes.length >= 9) board.classList.add('board-cols-5');
+
+        tubes.forEach((tube, idx) => {
+          const unit = document.createElement('div');
+          unit.className = 'tube-unit';
+          unit.dataset.idx = idx;
+
+          const isSelected = selectedTube === idx;
+          const isValidTarget = selectedTube !== null && selectedTube !== idx && canMoveOnState(tubes, selectedTube, idx);
+          const completed = isTubeCompleted(tube);
+
+          if (isSelected) unit.classList.add('selected');
+          if (isValidTarget) unit.classList.add('valid-target');
+          if (completed) unit.classList.add('completed');
+
+          const status = document.createElement('div');
+          status.className = 'tube-status';
+          status.textContent = isValidTarget ? '▼ Сюда' : (completed ? '✓ Готово' : '');
+
+          const tubeEl = document.createElement('div');
+          tubeEl.className = 'tube';
+          tubeEl.dataset.idx = idx;
+
+          tube.forEach((typeId, pIdx) => {
+            const parcelEl = createParcelEl(typeId);
+            if (pIdx === tube.length - 1) parcelEl.classList.add('is-top');
+            tubeEl.appendChild(parcelEl);
+          });
+
+          const keyHint = document.createElement('div');
+          keyHint.className = 'tube-key-hint';
+          keyHint.textContent = idx < 9 ? String(idx + 1) : (idx === 9 ? '0' : '');
+
+          unit.appendChild(status);
+          unit.appendChild(tubeEl);
+          unit.appendChild(keyHint);
+          board.appendChild(unit);
+        });
+
+        updateHud();
+      }
+
+      function updateHud() {
+        if (!activeSession) return;
+        document.getElementById('hudLevelNum').textContent = activeSession.badge;
+        document.getElementById('hudLevelName').textContent = activeSession.title;
+        document.getElementById('movesCount').textContent = moves;
+        document.getElementById('undoBtn').disabled = history.length === 0 || isAnimating;
+        updateCoinsUI();
+
+        const bestLabel = document.getElementById('bestLabel');
+        const bestEl = document.getElementById('bestMoves');
+
+        if (activeSession.mode === 'campaign') {
+          bestLabel.textContent = 'Рекорд';
+          bestEl.textContent = saveData.bestMoves[activeSession.levelId] || '—';
+        } else if (activeSession.mode === 'daily') {
+          bestLabel.textContent = 'Рекорд дня';
+          bestEl.textContent = saveData.modes.dailyBestMoves[activeSession.dateStr] || '—';
+        } else if (activeSession.mode === 'timed') {
+          bestLabel.textContent = 'Лучшее время';
+          bestEl.textContent = saveData.modes.timedBestSec !== null ? formatTime(saveData.modes.timedBestSec) : '—';
+        } else {
+          bestLabel.textContent = 'Рекорд серии';
+          bestEl.textContent = saveData.modes.endlessBestStreak;
+        }
+
+        const isTouchLike = window.matchMedia && window.matchMedia('(pointer: coarse)').matches;
+        if (selectedTube !== null) {
+          document.getElementById('hintText').textContent = isTouchLike
+            ? 'Нажми на подсвеченную трубу, чтобы переложить посылку'
+            : 'Выбери подсвеченную трубу для перекладки (Esc — отмена выбора)';
+        } else {
+          document.getElementById('hintText').textContent = isTouchLike
+            ? 'Коснись трубы или перетащи верхнюю посылку'
+            : 'Нажми на трубу, клавишу 1–9 или перетащи верхнюю посылку';
+        }
+      }
+
+      function restartLevel() {
+        if (isAnimating) return;
+        tubes = cloneTubes(initialTubes);
+        history = []; moves = 0; usedUndoThisRun = false; selectedTube = null;
+        if (activeSession && activeSession.mode === 'timed') startLevelTimer();
+        sfx.undo();
+        renderBoard();
+      }
+
+      function undoMove() {
+        if (isAnimating || history.length === 0) return;
+        const prev = history.pop();
+        tubes = cloneTubes(prev.tubes);
+        moves = prev.moves;
+        usedUndoThisRun = true;
+        saveData.stats.totalUndos++;
+        persistSave();
+        selectedTube = null;
+        sfx.undo();
+        renderBoard();
+      }
+
+      function getTargetSlotRect(toIdx) {
+        const toTubeEl = document.querySelector(`#tubesBoard .tube[data-idx="${toIdx}"]`);
+        const placeholder = document.createElement('div');
+        placeholder.className = 'parcel placeholder';
+        toTubeEl.appendChild(placeholder);
+        const rect = placeholder.getBoundingClientRect();
+        placeholder.remove();
+        return rect;
+      }
+
+      function commitMove(fromIdx, toIdx) {
+        history.push({ tubes: cloneTubes(tubes), moves });
+        tubes[toIdx].push(tubes[fromIdx].pop());
+        moves++;
+        saveData.stats.totalMoves++;
+        selectedTube = null;
+
+        if (isTubeCompleted(tubes[toIdx])) sfx.seal();
+        else sfx.place();
+
+        renderBoard();
+
+        if (isBoardSolved(tubes)) handleWin();
+        else persistSave();
+      }
+
+      function animateMove(fromIdx, toIdx, customStartRect = null, duration = 210) {
+        isAnimating = true;
+        document.getElementById('undoBtn').disabled = true;
+
+        const fromTubeEl = document.querySelector(`#tubesBoard .tube[data-idx="${fromIdx}"]`);
+        const sourceTopEl = fromTubeEl ? fromTubeEl.querySelector('.parcel.is-top') : null;
+        const startRect = customStartRect || (sourceTopEl ? sourceTopEl.getBoundingClientRect() : null);
+        const endRect = getTargetSlotRect(toIdx);
+
+        if (!startRect) {
+          isAnimating = false;
+          commitMove(fromIdx, toIdx);
+          return;
+        }
+
+        if (sourceTopEl) sourceTopEl.classList.add('hidden-source');
+        if (!customStartRect) sfx.move();
+
+        const typeId = tubes[fromIdx][tubes[fromIdx].length - 1];
+        const flyer = createParcelEl(typeId);
+        flyer.classList.add('floating-parcel');
+        flyer.style.left = startRect.left + 'px';
+        flyer.style.top = startRect.top + 'px';
+        flyer.style.width = startRect.width + 'px';
+        flyer.style.height = startRect.height + 'px';
+        flyer.style.transition = `transform ${duration}ms cubic-bezier(0.22, 1, 0.36, 1)`;
+        document.body.appendChild(flyer);
+        flyer.getBoundingClientRect();
+
+        flyer.style.transform = `translate3d(${endRect.left - startRect.left}px, ${endRect.top - startRect.top}px, 0)`;
+
+        let finished = false;
+        const finish = () => {
+          if (finished) return;
+          finished = true;
+          flyer.remove();
+          isAnimating = false;
+          commitMove(fromIdx, toIdx);
+        };
+        flyer.addEventListener('transitionend', finish, { once: true });
+        setTimeout(finish, duration + 60);
+      }
+
+      function shakeTube(idx) {
+        const unit = document.querySelector(`#tubesBoard .tube-unit[data-idx="${idx}"]`);
+        if (!unit) return;
+        unit.classList.remove('invalid-shake');
+        void unit.offsetWidth;
+        unit.classList.add('invalid-shake');
+        sfx.invalid();
+        setTimeout(() => unit.classList.remove('invalid-shake'), 360);
+      }
+
+      function handleTubeTap(idx) {
+        if (isAnimating || idx < 0 || idx >= tubes.length) return;
+
+        if (selectedTube === null) {
+          if (tubes[idx].length === 0) return;
+          selectedTube = idx;
+          sfx.select();
+          renderBoard();
+          return;
+        }
+
+        if (selectedTube === idx) {
+          selectedTube = null;
+          renderBoard();
+          return;
+        }
+
+        if (canMoveOnState(tubes, selectedTube, idx)) animateMove(selectedTube, idx);
+        else shakeTube(idx);
+      }
+
+      // === 19. UNIFIED POINTER TAP + DRAG-AND-DROP ===
+      const tubesBoard = document.getElementById('tubesBoard');
+
+      function findTubeUnderPoint(x, y) {
+        const tubeEls = tubesBoard.querySelectorAll('.tube');
+        for (const el of tubeEls) {
+          const r = el.getBoundingClientRect();
+          if (x >= r.left - 10 && x <= r.right + 10 && y >= r.top - 22 && y <= r.bottom + 10) return Number(el.dataset.idx);
+        }
+        return null;
+      }
+
+      function clearDragHighlights() {
+        tubesBoard.querySelectorAll('.tube-unit.drag-over').forEach(el => el.classList.remove('drag-over'));
+      }
+
+      tubesBoard.addEventListener('pointerdown', e => {
+        if (isAnimating || dragState) return;
+        if (e.pointerType === 'mouse' && e.button !== 0) return;
+        const tubeEl = e.target.closest('.tube');
+        if (!tubeEl) return;
+        const idx = Number(tubeEl.dataset.idx);
+        const topEl = tubeEl.querySelector('.parcel.is-top');
+
+        if (tubeEl.setPointerCapture) {
+          try { tubeEl.setPointerCapture(e.pointerId); } catch (_) {}
+        }
+
+        dragState = {
+          pointerId: e.pointerId, tubeIdx: idx, startX: e.clientX, startY: e.clientY,
+          canDrag: tubes[idx].length > 0 && topEl !== null,
+          active: false, floater: null, offsetX: 0, offsetY: 0
+        };
+      });
+
+      window.addEventListener('pointermove', e => {
+        if (!dragState || e.pointerId !== dragState.pointerId) return;
+        const dx = e.clientX - dragState.startX;
+        const dy = e.clientY - dragState.startY;
+
+        if (!dragState.active) {
+          if (!dragState.canDrag || Math.hypot(dx, dy) < 9) return;
+          dragState.active = true;
+          selectedTube = dragState.tubeIdx;
+          renderBoard();
+
+          const tubeEl = tubesBoard.querySelector(`.tube[data-idx="${dragState.tubeIdx}"]`);
+          const topEl = tubeEl ? tubeEl.querySelector('.parcel.is-top') : null;
+          if (!topEl) { dragState = null; return; }
+          const rect = topEl.getBoundingClientRect();
+          topEl.classList.add('hidden-source');
+
+          const typeId = tubes[dragState.tubeIdx][tubes[dragState.tubeIdx].length - 1];
+          const floater = createParcelEl(typeId);
+          floater.classList.add('floating-parcel');
+          floater.style.width = rect.width + 'px';
+          floater.style.height = rect.height + 'px';
+          floater.style.transform = 'scale(1.08)';
+          floater.style.boxShadow = '0 14px 28px rgba(0,0,0,0.45)';
+          document.body.appendChild(floater);
+
+          dragState.floater = floater;
+          dragState.offsetX = rect.width / 2;
+          dragState.offsetY = e.pointerType === 'touch' ? rect.height * 0.85 : rect.height / 2;
+          sfx.move();
+        }
+
+        if (dragState.active && dragState.floater) {
+          dragState.floater.style.left = (e.clientX - dragState.offsetX) + 'px';
+          dragState.floater.style.top = (e.clientY - dragState.offsetY) + 'px';
+          clearDragHighlights();
+          const overIdx = findTubeUnderPoint(e.clientX, e.clientY);
+          if (overIdx !== null && overIdx !== dragState.tubeIdx && canMoveOnState(tubes, dragState.tubeIdx, overIdx)) {
+            const unit = tubesBoard.querySelector(`.tube-unit[data-idx="${overIdx}"]`);
+            if (unit) unit.classList.add('drag-over');
+          }
+        }
+      });
+
+      function endPointer(e) {
+        if (!dragState || e.pointerId !== dragState.pointerId) return;
+        const state = dragState;
+        dragState = null;
+
+        if (!state.active) { handleTubeTap(state.tubeIdx); return; }
+
+        clearDragHighlights();
+        const dropRect = state.floater ? state.floater.getBoundingClientRect() : null;
+        if (state.floater) state.floater.remove();
+
+        const targetIdx = findTubeUnderPoint(e.clientX, e.clientY);
+        if (targetIdx !== null && targetIdx !== state.tubeIdx) {
+          if (canMoveOnState(tubes, state.tubeIdx, targetIdx)) {
+            animateMove(state.tubeIdx, targetIdx, dropRect, 120);
+            return;
+          } else {
+            selectedTube = null;
+            renderBoard();
+            shakeTube(targetIdx);
+            return;
+          }
+        }
+        selectedTube = null;
+        renderBoard();
+      }
+
+      window.addEventListener('pointerup', endPointer);
+      window.addEventListener('pointercancel', endPointer);
+
+      // === 20. WIN HANDLING & CONFETTI ===
+      function handleWin() {
+        stopLevelTimer();
+        sfx.win();
+        launchConfetti();
+
+        if (!usedUndoThisRun) saveData.stats.noUndoWins++;
+        if (levelElapsedSec < 25) saveData.stats.fastWins++;
+
+        let earnedCoins = 0, starsEarned = 3;
+        const winStarsEl = document.getElementById('winStars');
+        const winTitle = document.getElementById('winTitle');
+        const winSub = document.getElementById('winSubtitle');
+        const winStat1L = document.getElementById('winStat1Label');
+        const winStat2L = document.getElementById('winStat2Label');
+        const winMovesEl = document.getElementById('winMoves');
+        const winBestEl = document.getElementById('winBest');
+        const nextBtn = document.getElementById('nextLevelBtn');
+
+        if (activeSession.mode === 'campaign') {
+          const id = activeSession.levelId;
+          const lvl = LEVELS[id - 1];
+          const wasCompleted = !!saveData.completedLevels[id];
+          if (wasCompleted) saveData.stats.replaysCompleted++;
+          saveData.completedLevels[id] = true;
+
+          starsEarned = moves <= activeSession.par3 ? 3 : (moves <= activeSession.par2 ? 2 : 1);
+          const prevStars = saveData.levelStars[id] || 0;
+          if (starsEarned > prevStars) { earnedCoins += (starsEarned - prevStars) * 10; saveData.levelStars[id] = starsEarned; }
+          if (!wasCompleted) earnedCoins += 20 + lvl.chapter * 8;
+
+          const prevBest = saveData.bestMoves[id];
+          if (!prevBest || moves < prevBest) saveData.bestMoves[id] = moves;
+          if (id >= saveData.unlockedLevel && id < LEVELS.length) saveData.unlockedLevel = id + 1;
+
+          winStarsEl.style.display = 'block';
+          winStarsEl.textContent = '⭐'.repeat(starsEarned) + '☆'.repeat(3 - starsEarned);
+          winTitle.textContent = id === LEVELS.length ? 'Кампания завершена!' : 'Посылки отправлены!';
+          winSub.textContent = `Уровень ${id} «${lvl.name}» пройден за ${formatTime(levelElapsedSec)}`;
+          winStat1L.textContent = 'Ходы'; winStat2L.textContent = 'Лучший результат';
+          winMovesEl.textContent = moves; winBestEl.textContent = saveData.bestMoves[id];
+          nextBtn.textContent = id < LEVELS.length ? 'Следующий уровень ➔' : 'К выбору глав ➔';
+        } else if (activeSession.mode === 'daily') {
+          const d = activeSession.dateStr;
+          const alreadyDone = saveData.modes.dailyCompletedDates.includes(d);
+          if (!alreadyDone) { saveData.modes.dailyCompletedDates.push(d); earnedCoins += 60; }
+          const prevBest = saveData.modes.dailyBestMoves[d];
+          if (!prevBest || moves < prevBest) saveData.modes.dailyBestMoves[d] = moves;
+
+          winStarsEl.style.display = 'none';
+          winTitle.textContent = 'Испытание дня пройдено!';
+          winSub.textContent = alreadyDone ? 'Повторное прохождение (награда дня уже получена)' : 'Отличная работа! Заходи завтра за новой задачей.';
+          winStat1L.textContent = 'Ходы'; winStat2L.textContent = 'Рекорд дня';
+          winMovesEl.textContent = moves; winBestEl.textContent = saveData.modes.dailyBestMoves[d];
+          nextBtn.textContent = 'К режимам игры ➔';
+        } else if (activeSession.mode === 'timed') {
+          saveData.modes.timedWins++;
+          const prevBest = saveData.modes.timedBestSec;
+          const isNewBest = prevBest === null || levelElapsedSec < prevBest;
+          if (isNewBest) saveData.modes.timedBestSec = levelElapsedSec;
+          earnedCoins += isNewBest ? 30 : 15;
+
+          winStarsEl.style.display = 'none';
+          winTitle.textContent = isNewBest ? 'Новый рекорд скорости!' : 'Успешная доставка!';
+          winSub.textContent = `Выполнено за ${moves} ходов`;
+          winStat1L.textContent = 'Время'; winStat2L.textContent = 'Лучшее время';
+          winMovesEl.textContent = formatTime(levelElapsedSec); winBestEl.textContent = formatTime(saveData.modes.timedBestSec);
+          nextBtn.textContent = 'Ещё заезд на время ➔';
+        } else if (activeSession.mode === 'endless') {
+          const streak = activeSession.streak;
+          saveData.modes.endlessTotal++;
+          if (streak > saveData.modes.endlessBestStreak) saveData.modes.endlessBestStreak = streak;
+          earnedCoins += 15 + Math.min(25, streak * 2);
+
+          winStarsEl.style.display = 'none';
+          winTitle.textContent = `Волна #${streak} пройдена!`;
+          winSub.textContent = 'Сложность постепенно растёт';
+          winStat1L.textContent = 'Текущая серия'; winStat2L.textContent = 'Рекорд серии';
+          winMovesEl.textContent = streak; winBestEl.textContent = saveData.modes.endlessBestStreak;
+          nextBtn.textContent = `Волна #${streak + 1} ➔`;
+        }
+
+        if (earnedCoins > 0) awardCoins(earnedCoins);
+        const rewardPill = document.getElementById('winRewardPill');
+        rewardPill.style.display = earnedCoins > 0 ? 'inline-flex' : 'none';
+        rewardPill.innerHTML = `${coinSvg(16)} +${earnedCoins} монет`;
+
+        persistSave();
+        checkAchievements();
+
+        setTimeout(() => { document.getElementById('winModal').classList.add('active'); }, 280);
+      }
+
+      function launchConfetti() {
+        const canvas = document.getElementById('confettiCanvas');
+        const ctx = canvas.getContext('2d');
+        canvas.width = window.innerWidth; canvas.height = window.innerHeight;
+        const colors = ['#ffe57f', '#7be3ff', '#ff8ec7', '#b694ff', '#7ef7d4'];
+        const count = window.innerWidth <= 600 ? 60 : 90;
+        const particles = Array.from({ length: count }, () => ({
+          x: canvas.width * (0.2 + Math.random() * 0.6), y: canvas.height * 0.35,
+          vx: (Math.random() - 0.5) * 11, vy: (Math.random() - 1.15) * 11 - 2,
+          size: Math.random() * 7 + 5, color: colors[Math.floor(Math.random() * colors.length)],
+          rot: Math.random() * Math.PI * 2, vRot: (Math.random() - 0.5) * 0.25, alpha: 1
+        }));
+        let frame = 0;
+        function tick() {
+          ctx.clearRect(0, 0, canvas.width, canvas.height);
+          let alive = false;
+          for (const p of particles) {
+            p.x += p.vx; p.y += p.vy; p.vy += 0.26; p.vx *= 0.99; p.rot += p.vRot;
+            if (frame > 75) p.alpha -= 0.02;
+            if (p.alpha > 0 && p.y < canvas.height + 30) {
+              alive = true;
+              ctx.save(); ctx.globalAlpha = Math.max(0, p.alpha);
+              ctx.translate(p.x, p.y); ctx.rotate(p.rot);
+              ctx.fillStyle = p.color; ctx.fillRect(-p.size / 2, -p.size / 2, p.size, p.size * 0.7);
+              ctx.restore();
+            }
+          }
+          frame++;
+          if (alive && frame < 165) requestAnimationFrame(tick);
+          else ctx.clearRect(0, 0, canvas.width, canvas.height);
+        }
+        requestAnimationFrame(tick);
+      }
+
+      // === 21. HOTKEYS & AUDIO TOGGLES ===
+      window.addEventListener('keydown', e => {
+        if (activeScreenId !== 'gameScreen') return;
+        const modalOpen = document.getElementById('winModal').classList.contains('active');
+
+        if (e.key === 'Escape') {
+          if (modalOpen) { document.getElementById('winModal').classList.remove('active'); navigateTo('hubScreen'); }
+          else if (selectedTube !== null && !isAnimating) { selectedTube = null; renderBoard(); }
+          return;
+        }
+        if (modalOpen || isAnimating) return;
+
+        if ((e.ctrlKey || e.metaKey) && (e.key.toLowerCase() === 'z' || e.key.toLowerCase() === 'я')) {
+          e.preventDefault(); undoMove(); return;
+        }
+        if (e.key >= '1' && e.key <= '9') {
+          const idx = Number(e.key) - 1;
+          if (idx < tubes.length) handleTubeTap(idx);
+        } else if (e.key === '0' && tubes.length >= 10) {
+          handleTubeTap(9);
+        }
+      });
+
+      function updateAudioUI() {
+        const sfxOn = saveData.soundEnabled;
+        const musOn = saveData.musicEnabled;
+
+        ['soundBtn', 'globalSoundBtn'].forEach(id => {
+          const el = document.getElementById(id);
+          el.textContent = sfxOn ? '🔊' : '🔇';
+          el.classList.toggle('is-on', sfxOn);
+          el.classList.toggle('is-off', !sfxOn);
+          el.setAttribute('aria-pressed', String(sfxOn));
+        });
+
+        ['musicBtn', 'globalMusicBtn'].forEach(id => {
+          const el = document.getElementById(id);
+          el.textContent = '🎵';
+          el.classList.toggle('is-on', musOn);
+          el.classList.toggle('is-off', !musOn);
+          el.setAttribute('aria-pressed', String(musOn));
+        });
+      }
+
+      function toggleSound() {
+        saveData.soundEnabled = !saveData.soundEnabled;
+        persistSave();
+        AudioEngine.unlockAndStart();
+        AudioEngine.syncGains();
+        updateAudioUI();
+        if (saveData.soundEnabled) sfx.click();
+      }
+
+      function toggleMusic() {
+        saveData.musicEnabled = !saveData.musicEnabled;
+        persistSave();
+        AudioEngine.unlockAndStart();
+        if (saveData.musicEnabled) {
+          AudioEngine.startMusicLoop();
+        } else {
+          AudioEngine.stopMusicLoop();
+        }
+        updateAudioUI();
+        if (saveData.soundEnabled) sfx.click();
+      }
+
+      function initStars() {
+        const bg = document.getElementById('spaceBg');
+        const frag = document.createDocumentFragment();
+        const starCount = window.innerWidth <= 600 ? 45 : 65;
+        for (let i = 0; i < starCount; i++) {
+          const s = document.createElement('div');
+          s.className = 'star';
+          const size = (Math.random() * 2.4 + 1).toFixed(1);
+          s.style.width = size + 'px'; s.style.height = size + 'px';
+          s.style.left = (Math.random() * 100).toFixed(2) + '%'; s.style.top = (Math.random() * 100).toFixed(2) + '%';
+          s.style.setProperty('--dur', (Math.random() * 4 + 2.5).toFixed(2) + 's');
+          s.style.setProperty('--delay', (-Math.random() * 5).toFixed(2) + 's');
+          frag.appendChild(s);
+        }
+        bg.appendChild(frag);
+      }
+
+      document.querySelectorAll('.nav-tile').forEach(btn => {
+        btn.addEventListener('click', () => {
+          const target = btn.dataset.nav;
+          if (target === 'campaignScreen') selectedChapter = Math.floor((saveData.lastLevel - 1) / 12) + 1;
+          navigateTo(target);
+        });
+      });
+
+      document.getElementById('backToHubBtn').addEventListener('click', () => navigateTo('hubScreen'));
+      document.getElementById('playBtn').addEventListener('click', () => startCampaignLevel(saveData.lastLevel));
+      document.getElementById('menuBtn').addEventListener('click', () => { if (!isAnimating) navigateTo('hubScreen'); });
+
+      document.getElementById('soundBtn').addEventListener('click', toggleSound);
+      document.getElementById('globalSoundBtn').addEventListener('click', toggleSound);
+      document.getElementById('musicBtn').addEventListener('click', toggleMusic);
+      document.getElementById('globalMusicBtn').addEventListener('click', toggleMusic);
+
+      document.getElementById('undoBtn').addEventListener('click', undoMove);
+      document.getElementById('restartBtn').addEventListener('click', restartLevel);
+
+      document.getElementById('nextLevelBtn').addEventListener('click', () => {
+        document.getElementById('winModal').classList.remove('active');
+        if (activeSession.mode === 'campaign') {
+          if (activeSession.levelId < LEVELS.length) startCampaignLevel(activeSession.levelId + 1);
+          else { selectedChapter = 1; navigateTo('campaignScreen'); }
+        } else if (activeSession.mode === 'daily') {
+          navigateTo('modesScreen');
+        } else if (activeSession.mode === 'timed') {
+          startTimedMode();
+        } else if (activeSession.mode === 'endless') {
+          startEndlessMode(activeSession.streak + 1);
+        }
+      });
+
+      document.getElementById('replayBtn').addEventListener('click', () => {
+        document.getElementById('winModal').classList.remove('active');
+        restartLevel();
+        startLevelTimer();
+      });
+
+      document.getElementById('winMenuBtn').addEventListener('click', () => {
+        document.getElementById('winModal').classList.remove('active');
+        navigateTo('hubScreen');
+      });
+
+      setInterval(() => {
+        if (!document.hidden) {
+          saveData.stats.playTimeSec++;
+          if (saveData.stats.playTimeSec % 10 === 0) persistSave();
+        }
+      }, 1000);
+
+      document.getElementById('globalCoinIconSlot').innerHTML = coinSvg(17);
+      document.getElementById('hudCoinIconSlot').innerHTML = coinSvg(17);
+
+      initStars();
+      loadSave();
+      AudioEngine.init();
+      AudioEngine.attachUnlockListeners();
+      updateAudioUI();
+      applyEquippedVisuals();
+      navigateTo('hubScreen');
+      checkAchievements();
+    })();
+  </script>
+</body>
+</html>
